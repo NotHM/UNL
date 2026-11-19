@@ -1,0 +1,6 @@
+{
+  "name": "UNL — United Nations Languages (Sunny v0.03)",
+  "description": "Zen language acquisition, cultural intelligence, searchable phonetic dictionary, real-time multimodal translation, and travel studio with natural neural voice chunking (1/4x to 1x) and local/cloud AI agents.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

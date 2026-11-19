@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-2-parallel-words-and-full-matrix",
+  "generatedAt": "2026-11-13T01:12:00.369Z",
+  "langCode": "HE",
+  "langName": "Hebrew (עברית)",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "local-piper",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 247,
+  "totalVoiceClipsCached": 494,
+  "verifiedCacheHits": 494,
+  "samplePhrase": "אתה בטוח כאן; השירות הזה הוא חינם ודיסקרטי.",
+  "sampleMichaelCacheKey": "local-piper::HE::am_michael::אתה בטוח כאן; השירות הזה הוא חינם ודיסקרטי.",
+  "sampleNicoleCacheKey": "local-piper::HE::af_nicole::אתה בטוח כאן; השירות הזה הוא חינם ודיסקרטי.",
+  "durationMs": 310
+}

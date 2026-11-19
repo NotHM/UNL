@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-1-phrases",
+  "generatedAt": "2026-11-13T01:11:57.053Z",
+  "langCode": "ES",
+  "langName": "Spanish",
+  "isPrimaryTargetLanguage": true,
+  "providerUsed": "kokoro-tts",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 180,
+  "totalVoiceClipsCached": 360,
+  "verifiedCacheHits": 360,
+  "samplePhrase": "Usted está seguro aquí; este servicio es gratuito y confidencial.",
+  "sampleMichaelCacheKey": "kokoro-tts::ES::am_michael::usted está seguro aquí; este servicio es gratuito y confidencial.",
+  "sampleNicoleCacheKey": "kokoro-tts::ES::af_nicole::usted está seguro aquí; este servicio es gratuito y confidencial.",
+  "durationMs": 167
+}

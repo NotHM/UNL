@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-2-parallel-words-and-full-matrix",
+  "generatedAt": "2026-11-13T01:12:00.367Z",
+  "langCode": "EN",
+  "langName": "English",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "kokoro-tts",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 229,
+  "totalVoiceClipsCached": 458,
+  "verifiedCacheHits": 458,
+  "samplePhrase": "You are safe here; this service is free and confidential.",
+  "sampleMichaelCacheKey": "kokoro-tts::EN::am_michael::you are safe here; this service is free and confidential.",
+  "sampleNicoleCacheKey": "kokoro-tts::EN::af_nicole::you are safe here; this service is free and confidential.",
+  "durationMs": 1372
+}

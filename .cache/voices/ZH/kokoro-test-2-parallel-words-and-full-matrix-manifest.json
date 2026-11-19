@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-2-parallel-words-and-full-matrix",
+  "generatedAt": "2026-11-13T01:12:00.368Z",
+  "langCode": "ZH",
+  "langName": "Mandarin Chinese",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "kokoro-tts",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 306,
+  "totalVoiceClipsCached": 612,
+  "verifiedCacheHits": 612,
+  "samplePhrase": "您在这里很安全；这项服务是免费且保密的。",
+  "sampleMichaelCacheKey": "kokoro-tts::ZH::am_michael::您在这里很安全；这项服务是免费且保密的。",
+  "sampleNicoleCacheKey": "kokoro-tts::ZH::af_nicole::您在这里很安全；这项服务是免费且保密的。",
+  "durationMs": 911
+}

@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-2-parallel-words-and-full-matrix",
+  "generatedAt": "2026-11-13T01:12:00.368Z",
+  "langCode": "RU",
+  "langName": "Russian (Русский)",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "local-piper",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 263,
+  "totalVoiceClipsCached": 526,
+  "verifiedCacheHits": 526,
+  "samplePhrase": "Вы здесь в безопасности; эта услуга бесплатна и конфиденциальна.",
+  "sampleMichaelCacheKey": "local-piper::RU::am_michael::вы здесь в безопасности; эта услуга бесплатна и конфиденциальна.",
+  "sampleNicoleCacheKey": "local-piper::RU::af_nicole::вы здесь в безопасности; эта услуга бесплатна и конфиденциальна.",
+  "durationMs": 762
+}

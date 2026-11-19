@@ -1,0 +1,8 @@
+{
+  "name": "globalpulse-polyglot-studio",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite",
+  "id": "globalpulse-ionic-v1"
+}

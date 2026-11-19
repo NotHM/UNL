@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-2-parallel-words-and-full-matrix",
+  "generatedAt": "2026-11-13T01:12:00.367Z",
+  "langCode": "IT",
+  "langName": "Italian",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "kokoro-tts",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 192,
+  "totalVoiceClipsCached": 384,
+  "verifiedCacheHits": 384,
+  "samplePhrase": "Lei è al sicuro qui; questo servizio è gratuito e riservato.",
+  "sampleMichaelCacheKey": "kokoro-tts::IT::am_michael::lei è al sicuro qui; questo servizio è gratuito e riservato.",
+  "sampleNicoleCacheKey": "kokoro-tts::IT::af_nicole::lei è al sicuro qui; questo servizio è gratuito e riservato.",
+  "durationMs": 708
+}

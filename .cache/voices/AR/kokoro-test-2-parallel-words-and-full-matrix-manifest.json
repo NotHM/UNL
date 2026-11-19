@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-2-parallel-words-and-full-matrix",
+  "generatedAt": "2026-11-13T01:12:00.368Z",
+  "langCode": "AR",
+  "langName": "Arabic (العربية)",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "local-piper",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 264,
+  "totalVoiceClipsCached": 528,
+  "verifiedCacheHits": 528,
+  "samplePhrase": "أنت في أمان هنا؛ هذه الخدمة مجانية وسرية.",
+  "sampleMichaelCacheKey": "local-piper::AR::am_michael::أنت في أمان هنا؛ هذه الخدمة مجانية وسرية.",
+  "sampleNicoleCacheKey": "local-piper::AR::af_nicole::أنت في أمان هنا؛ هذه الخدمة مجانية وسرية.",
+  "durationMs": 765
+}

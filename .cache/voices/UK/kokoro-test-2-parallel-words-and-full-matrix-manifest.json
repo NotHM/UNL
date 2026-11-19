@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-2-parallel-words-and-full-matrix",
+  "generatedAt": "2026-11-13T01:12:00.368Z",
+  "langCode": "UK",
+  "langName": "Ukrainian (Українська)",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "local-piper",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 269,
+  "totalVoiceClipsCached": 538,
+  "verifiedCacheHits": 538,
+  "samplePhrase": "Ви тут у безпеці; ця послуга безкоштовна та конфіденційна.",
+  "sampleMichaelCacheKey": "local-piper::UK::am_michael::ви тут у безпеці; ця послуга безкоштовна та конфіденційна.",
+  "sampleNicoleCacheKey": "local-piper::UK::af_nicole::ви тут у безпеці; ця послуга безкоштовна та конфіденційна.",
+  "durationMs": 688
+}

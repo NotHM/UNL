@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-1-phrases",
+  "generatedAt": "2026-11-13T01:11:57.054Z",
+  "langCode": "ZH",
+  "langName": "Mandarin Chinese",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "kokoro-tts",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 177,
+  "totalVoiceClipsCached": 354,
+  "verifiedCacheHits": 354,
+  "samplePhrase": "您在这里很安全；这项服务是免费且保密的。",
+  "sampleMichaelCacheKey": "kokoro-tts::ZH::am_michael::您在这里很安全；这项服务是免费且保密的。",
+  "sampleNicoleCacheKey": "kokoro-tts::ZH::af_nicole::您在这里很安全；这项服务是免费且保密的。",
+  "durationMs": 115
+}

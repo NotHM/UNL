@@ -1,0 +1,19 @@
+{
+  "testId": "kokoro-test-2-parallel-words-and-full-matrix",
+  "generatedAt": "2026-11-13T01:12:00.368Z",
+  "langCode": "KO",
+  "langName": "Korean (한국어)",
+  "isPrimaryTargetLanguage": false,
+  "providerUsed": "local-piper",
+  "voicesCached": [
+    "am_michael",
+    "af_nicole"
+  ],
+  "uniqueItemsCount": 287,
+  "totalVoiceClipsCached": 574,
+  "verifiedCacheHits": 574,
+  "samplePhrase": "여기는 안전합니다. 이 서비스는 무료이며 비밀이 보장됩니다.",
+  "sampleMichaelCacheKey": "local-piper::KO::am_michael::여기는 안전합니다. 이 서비스는 무료이며 비밀이 보장됩니다.",
+  "sampleNicoleCacheKey": "local-piper::KO::af_nicole::여기는 안전합니다. 이 서비스는 무료이며 비밀이 보장됩니다.",
+  "durationMs": 790
+}

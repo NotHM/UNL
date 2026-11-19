@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Bright, Optimistic Solarpunk Botanical Daylight Palette */
+    --solarpunk-cream: #f6fbf4;
+    --solarpunk-sunlit-bg: #eef8ec;
+    --solarpunk-sage-card: rgba(255, 255, 255, 0.9);
+    --solarpunk-mint-surface: #e6f4ea;
+    --solarpunk-emerald: #10b981;
+    --solarpunk-gold: #f59e0b;
+    --solarpunk-sky: #0284c7;
+    --solarpunk-forest-ink: #0f291e;
+    --solarpunk-leaf-muted: #2d5442;
+    --solarpunk-border: rgba(16, 185, 129, 0.28);
+
+    --studio-bg: var(--solarpunk-cream);
+    --studio-fg: var(--solarpunk-forest-ink);
+    --card-bg: var(--solarpunk-sage-card);
+    --card-border: var(--solarpunk-border);
+
+    /* Ionic & GlobalPulse Solarpunk Daylight Design Tokens */
+    --ion-background-color: #f6fbf4;
+    --ion-text-color: #0f291e;
+    --ion-color-primary: #10b981;
+    --ion-color-primary-rgb: 16, 185, 129;
+    --ion-color-secondary: #0284c7;
+    --ion-color-tertiary: #f59e0b;
+    --ion-card-background: rgba(255, 255, 255, 0.92);
+    --ion-toolbar-background: rgba(246, 251, 244, 0.94);
+    --ion-item-background: rgba(230, 244, 234, 0.75);
+    --ion-border-color: rgba(16, 185, 129, 0.26);
+  }
+
+  body {
+    background-color: var(--solarpunk-cream);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(251, 191, 36, 0.18), transparent 36%),
+      radial-gradient(circle at 88% 14%, rgba(16, 185, 129, 0.16), transparent 40%),
+      radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.12), transparent 45%);
+    color: var(--solarpunk-forest-ink);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter',
+      system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+/* GlobalPulse Solarpunk Sunlit Botanical Glassmorphic Surfaces */
+.glass-panel,
+.ion-toolbar-surface {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.93), rgba(237, 250, 241, 0.9));
+  border-color: rgba(16, 185, 129, 0.28);
+  box-shadow: 0 8px 28px -8px rgba(15, 41, 30, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.glass-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(240, 253, 244, 0.88));
+  border: 1px solid rgba(16, 185, 129, 0.26);
+  box-shadow: 0 6px 20px -6px rgba(16, 185, 129, 0.1);
+  transition: all 0.2s ease;
+}
+
+.glass-card:hover {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.99), rgba(230, 249, 237, 0.95));
+  box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.18);
+}
+
+.cupertino-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(16, 185, 129, 0.26);
+  border-radius: 18px;
+}
+
+/* Solarpunk Daylight Theme Mapping for Slate Utility Classes */
+.bg-slate-950,
+.bg-slate-950\/95,
+.bg-slate-950\/90,
+.bg-slate-950\/85,
+.bg-slate-950\/80,
+.bg-slate-950\/70,
+.bg-slate-950\/60 {
+  background-color: #f4fbf2 !important;
+}
+
+.bg-slate-900,
+.bg-slate-900\/95,
+.bg-slate-900\/90,
+.bg-slate-900\/85,
+.bg-slate-900\/80,
+.bg-slate-900\/75,
+.bg-slate-900\/70,
+.bg-slate-900\/50,
+.bg-slate-900\/35 {
+  background-color: #ffffff !important;
+}
+
+.bg-slate-800,
+.bg-slate-800\/90,
+.bg-slate-800\/80,
+.bg-slate-800\/70,
+.bg-slate-800\/60 {
+  background-color: #e3f4e8 !important;
+}
+
+.text-white,
+.text-slate-100,
+.text-slate-200 {
+  color: #0f291e !important;
+}
+
+.text-slate-300,
+.text-slate-400,
+.text-slate-500 {
+  color: #2f5744 !important;
+}
+
+.text-cyan-300,
+.text-cyan-400,
+.text-sky-300,
+.text-sky-400 {
+  color: #0369a1 !important;
+}
+
+.text-emerald-200,
+.text-emerald-300,
+.text-emerald-400 {
+  color: #047857 !important;
+}
+
+.text-amber-200,
+.text-amber-300,
+.text-amber-400 {
+  color: #b45309 !important;
+}
+
+.border-slate-800,
+.border-slate-800\/90,
+.border-slate-800\/80,
+.border-slate-800\/60,
+.border-slate-800\/40,
+.border-slate-700,
+.border-slate-700\/80 {
+  border-color: rgba(16, 185, 129, 0.26) !important;
+}
+
+/* High-Visibility Extra-Large Tactile 6-Dot Braille Cell Styling */
+.braille-cell-grid,
+.braille-cell-visual {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 13px);
+  grid-template-rows: repeat(3, 13px);
+  gap: 5px;
+  padding: 8px;
+  margin-right: 6px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  box-shadow: 0 2px 6px rgba(15, 41, 30, 0.06);
+}
+
+.braille-dot,
+.braille-dot-visual {
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.2);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.braille-dot-active,
+.braille-dot-visual.filled {
+  background: #f59e0b;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+  transform: scale(1.1);
+}
+
+/* Custom Solarpunk Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #eaf6ec;
+}
+::-webkit-scrollbar-thumb {
+  background: #86efac;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #34d399;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
