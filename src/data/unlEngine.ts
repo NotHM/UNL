@@ -101,7 +101,7 @@ export const LANGUAGES: Record<string, LanguageMeta> = {
   AR: {
     code: 'AR',
     locale: 'ar-SA',
-    altLocales: ['ar-EG', 'ar-AE', 'ar'],
+    altLocales: ['ar-001', 'ar_001', 'ar-EG', 'ar-AE', 'ar'],
     pitch: 0.96,
     rate: 0.94,
     baseHz: 138,

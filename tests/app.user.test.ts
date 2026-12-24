@@ -30,6 +30,7 @@ import {
   DETAILED_CEFR_CURRICULUM,
   hasEnglishLeakageInTranslation,
   resolveElaboratedSubLevel,
+  resolveLocalizedCurriculumPhrase,
   TOURIST_PASS_TIERS
 } from '../src/data/cefrCurriculumData';
 import {
@@ -46,10 +47,21 @@ import {
 } from '../src/data/culturalMusicCatalogData';
 import { executeKokoroAutomatedPreCacheSuite } from './kokoroPreCache.test';
 import {
+  LANGUAGE_MODEL_SUPPORT_MAP,
+  sanitizeTextForSpokenTts
+} from '../src/data/languageModelSupportMap';
+import {
   generatePhoneticGuide,
+  LANGUAGES,
+  toUnicodeBraille,
   transliterateTokenToLatinPhonetic,
   validateAllLanguageSettings
 } from '../src/data/unlEngine';
+import {
+  inspectWavBufferMetrics,
+  isSyntheticPlaceholderWav,
+  synthesizeAndCacheLocalTts
+} from '../src/services/serverLocalTtsEngine';
 import {
   resolveVolunteerModuleForLanguage,
   resolveVoterStepForLanguage,
@@ -1305,6 +1317,172 @@ async function runAllAutomatedUserTests(): Promise<void> {
     assert.equal(test2Report.languagesProcessed.length, 15, 'Must cover all 15 GlobalPulse languages');
     return `Parallel 4-worker pre-cache verified ${test2Report.totalUniqueItemsAcrossLanguages} phrases/words/alphabet items (${test2Report.totalAudioClipsCached} total clips · 100% cache hits) across all ${test2Report.languagesProcessed.length} languages (${test2Report.totalDurationMs}ms).`;
   });
+
+  await runTest('Test 24: Local-First Voice & Agent Defaults + 17-Language Model Support Map', () => {
+    const state = voiceAndAgentProviderService.getState();
+    assert.equal(state.activeVoiceProvider, 'kokoro-tts', 'Default voice provider must be kokoro-tts');
+    assert.equal(state.activeAgentProvider, 'ollama-local', 'Default agent provider must be ollama-local');
+
+    const allLangs = Object.keys(LANGUAGES);
+    assert.equal(allLangs.length, 17, 'UNL must register all 17 languages');
+    for (const langCode of allLangs) {
+      const support = LANGUAGE_MODEL_SUPPORT_MAP[langCode];
+      assert.ok(support, `${langCode} must be present in LANGUAGE_MODEL_SUPPORT_MAP`);
+      assert.ok(
+        support.macosLocalVoice.primaryVoice && support.macosLocalVoice.primaryVoice.trim().length > 0,
+        `${langCode} must define a macOS primaryVoice`
+      );
+      assert.ok(
+        support.localLlmSupport.ollamaModels.length > 0,
+        `${langCode} must list recommended Ollama models`
+      );
+    }
+
+    const aslSanitized = sanitizeTextForSpokenTts('HELLO [IX:ME] NAME E-L-E-N-A', 'ASL');
+    assert.equal(aslSanitized.spokenLangCode, 'EN', 'ASL TTS sanitization must route to EN');
+    assert.ok(
+      aslSanitized.spokenText.toLowerCase().includes('elena'),
+      `ASL spokenText must collapse fingerspelling into readable name, got "${aslSanitized.spokenText}"`
+    );
+    assert.ok(
+      !aslSanitized.spokenText.includes('[IX:ME]'),
+      `ASL spokenText must strip bracket tags, got "${aslSanitized.spokenText}"`
+    );
+
+    const brlSanitized = sanitizeTextForSpokenTts(toUnicodeBraille('You are safe here'), 'BRL');
+    assert.equal(brlSanitized.spokenLangCode, 'EN', 'BRL TTS sanitization must route to EN');
+    assert.ok(
+      brlSanitized.spokenText.toLowerCase().includes('safe'),
+      `BRL spokenText must decode Unicode Braille back to spoken English, got "${brlSanitized.spokenText}"`
+    );
+
+    return `Verified local-first defaults (kokoro-tts + ollama-local), all ${allLangs.length} languages in LANGUAGE_MODEL_SUPPORT_MAP, and ASL/BRL speech sanitization.`;
+  });
+
+  await runTest(
+    'Test 25: All 17 Languages Lesson 1 Translation & Local 24kHz WAV Audio Generation',
+    async () => {
+      const allLangs = Object.keys(LANGUAGES);
+      const ul1Band = DETAILED_CEFR_CURRICULUM[0];
+      const ul1Sub = ul1Band.subDomains[0];
+      const a1Band = DETAILED_CEFR_CURRICULUM[2];
+      const a1Sub = a1Band.subDomains[0];
+      const touristTier = TOURIST_PASS_TIERS[0];
+      const voicesCacheRoot = fs.existsSync(path.resolve(process.cwd(), 'UNL', 'package.json'))
+        ? path.resolve(process.cwd(), 'UNL', '.cache', 'voices')
+        : path.resolve(process.cwd(), '.cache', 'voices');
+
+      let wavCount = 0;
+      for (const lang of allLangs) {
+        const ul1View = resolveElaboratedSubLevel(ul1Sub, ul1Band, lang);
+        assert.ok(ul1View.fieldFrames.length >= 3, `${lang} ul1-1 must have fieldFrames`);
+        assert.equal(
+          ul1View.fieldFrames[1].en,
+          'Please let me know if you need immediate assistance here.',
+          `${lang} ul1-1 frame 1 must use immediate assistance survival prompt (not ul1-2 food pantry)`
+        );
+        if (lang === 'FR') {
+          assert.equal(
+            ul1View.fieldFrames[1].native,
+            'Veuillez me dire si vous avez besoin d’aide ou d’assistance immédiate.',
+            'FR ul1-1 frame 1 must resolve secondarySurvival rather than UL1 food-allergy fallback'
+          );
+        }
+        for (const frame of ul1View.fieldFrames) {
+          assert.ok(frame.native.trim().length > 0, `${lang} ul1-1 frame must be non-empty`);
+          assert.equal(
+            hasEnglishLeakageInTranslation(frame.native, lang),
+            false,
+            `${lang} ul1-1 frame must not leak English: "${frame.native}"`
+          );
+        }
+        for (const lex of ul1View.coreLexicon) {
+          assert.ok(lex.native.trim().length > 0, `${lang} ul1-1 lexicon must be non-empty`);
+          assert.equal(
+            hasEnglishLeakageInTranslation(lex.native, lang),
+            false,
+            `${lang} ul1-1 lexicon must not leak English: "${lex.native}"`
+          );
+        }
+        for (const turn of ul1View.situationalDialogue) {
+          assert.ok(turn.native.trim().length > 0, `${lang} ul1-1 dialogue must be non-empty`);
+          assert.equal(
+            hasEnglishLeakageInTranslation(turn.native, lang),
+            false,
+            `${lang} ul1-1 dialogue must not leak English: "${turn.native}"`
+          );
+        }
+
+        for (let idx = 0; idx < 3; idx++) {
+          const tFrame = touristTier.fieldFrames[idx];
+          const resolved = resolveLocalizedCurriculumPhrase(
+            tFrame.en,
+            lang,
+            tFrame.nativeByLang,
+            'UL1',
+            undefined
+          );
+          assert.ok(resolved.native.trim().length > 0, `${lang} ul-1-1 frame ${idx} must be non-empty`);
+          assert.equal(
+            hasEnglishLeakageInTranslation(resolved.native, lang),
+            false,
+            `${lang} ul-1-1 frame ${idx} must not leak English: "${resolved.native}"`
+          );
+        }
+
+        const a1View = resolveElaboratedSubLevel(a1Sub, a1Band, lang);
+        assert.ok(a1View.fieldFrames.length >= 1, `${lang} a1-1 must have fieldFrames`);
+        for (const frame of a1View.fieldFrames) {
+          assert.ok(frame.native.trim().length > 0, `${lang} a1-1 frame must be non-empty`);
+          assert.equal(
+            hasEnglishLeakageInTranslation(frame.native, lang),
+            false,
+            `${lang} a1-1 frame must not leak English: "${frame.native}"`
+          );
+        }
+
+        const canRunLocalMacTts =
+          process.platform === 'darwin' &&
+          fs.existsSync('/usr/bin/say') &&
+          fs.existsSync('/usr/bin/afconvert');
+
+        if (canRunLocalMacTts) {
+          const ttsRes = await synthesizeAndCacheLocalTts({
+            text: ul1View.fieldFrames[0].native,
+            langCode: lang,
+            provider: 'kokoro-tts',
+            lessonId: 'ul1-1',
+            unitId: 'verify_ul1_1_frame0',
+            cacheRootDir: voicesCacheRoot
+          });
+          assert.ok(ttsRes.audioBase64.length > 0, `${lang} local TTS must produce non-empty audioBase64`);
+          assert.equal(
+            isSyntheticPlaceholderWav({
+              audioBase64: ttsRes.audioBase64,
+              mimeType: ttsRes.mimeType,
+              model: ttsRes.model
+            }),
+            false,
+            `${lang} local TTS must not return a synthetic placeholder beep`
+          );
+
+          const wavBuf = Buffer.from(ttsRes.audioBase64, 'base64');
+          const metrics = inspectWavBufferMetrics(wavBuf);
+          assert.equal(metrics.validRiffWave, true, `${lang} WAV must have valid RIFF/WAVE header`);
+          assert.equal(metrics.sampleRate, 24000, `${lang} WAV must be 24000 Hz`);
+          assert.ok(metrics.durationMs >= 300, `${lang} WAV duration must be >= 300ms`);
+          assert.ok(metrics.rmsAmplitude > 0.001, `${lang} WAV RMS amplitude must exceed silence floor`);
+          wavCount++;
+        }
+      }
+
+      const wavSummary =
+        wavCount > 0
+          ? `and ${wavCount}/17 real 24kHz RIFF/WAVE speech clips across all 17 languages`
+          : `(macOS local WAV synthesis skipped on ${process.platform})`;
+      return `Verified Lesson 1 (ul1-1, ul-1-1 frames 0-2, a1-1) translations (0 English leakage) ${wavSummary}.`;
+    }
+  );
 
   const failed = results.filter((r) => !r.passed);
   console.log(`\n=============================================================`);

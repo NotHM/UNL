@@ -1488,6 +1488,10 @@ export async function translateWithLiveAiFallback(
     return syncResult;
   }
 
+  if (typeof window !== 'undefined' && (window.location.hostname || '').endsWith('.github.io')) {
+    return syncResult;
+  }
+
   try {
     const resp = await fetch('/api/translate/live', {
       method: 'POST',

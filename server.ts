@@ -4,6 +4,11 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import {
+  getInstalledMacVoices,
+  isSyntheticPlaceholderWav,
+  synthesizeAndCacheLocalTts
+} from './src/services/serverLocalTtsEngine';
 
 dotenv.config();
 
@@ -28,6 +33,7 @@ interface ServerCachedTtsEntry {
   lessonId?: string;
   unitId?: string;
   flatFilePath?: string;
+  syntheticTestFixture?: boolean;
   createdAt: number;
   hitCount: number;
 }
@@ -107,7 +113,7 @@ function loadServerTtsDiskCache(): void {
       const parsed = JSON.parse(raw) as ServerCachedTtsEntry[];
       if (Array.isArray(parsed)) {
         for (const entry of parsed) {
-          if (entry?.cacheKey && entry?.audioBase64) {
+          if (entry?.cacheKey && entry?.audioBase64 && !isSyntheticPlaceholderWav(entry)) {
             serverTtsMemoryCache.set(entry.cacheKey, entry);
           }
         }
@@ -119,14 +125,14 @@ function loadServerTtsDiskCache(): void {
       for (const langDir of langDirs) {
         const fullLangDir = path.resolve(SERVER_VOICES_FLATFILE_ROOT, langDir);
         if (!fs.statSync(fullLangDir).isDirectory()) continue;
-        const files = fs.readdirSync(fullLangDir).filter((f) => f.endsWith('.json'));
+        const files = fs.readdirSync(fullLangDir).filter((f) => f.endsWith('.json') && !f.endsWith('-manifest.json'));
         for (const file of files) {
           try {
             const fullFilePath = path.resolve(fullLangDir, file);
             const rawEntry = fs.readFileSync(fullFilePath, 'utf8');
             const entry = JSON.parse(rawEntry) as ServerCachedTtsEntry;
-            // Skip legacy synthetic oscillator files that lacked a verified neural model field
-            if (!entry?.model) {
+            // Skip and purge legacy synthetic oscillator fixtures (8kHz 180ms beeps or pregen placeholders)
+            if (!entry?.model || isSyntheticPlaceholderWav(entry)) {
               try {
                 fs.unlinkSync(fullFilePath);
               } catch (_) {}
@@ -402,7 +408,7 @@ export async function createServer() {
     const {
       text,
       langCode = 'ES',
-      provider = 'gemini-tts',
+      provider = 'kokoro-tts',
       personaId = 'elena',
       speed = 1.0,
       lessonId = 'lesson',
@@ -425,9 +431,9 @@ export async function createServer() {
       cleanText
     );
 
-    // 1. Check Server Memory & Flat-File Disk Cache First (Zero Token Spend!)
+    // 1. Check Server Memory & Flat-File Disk Cache First (rejecting synthetic placeholder WAVs)
     const cachedHit = serverTtsMemoryCache.get(canonicalCacheKey);
-    if (cachedHit) {
+    if (cachedHit && !isSyntheticPlaceholderWav(cachedHit)) {
       cachedHit.hitCount = (cachedHit.hitCount || 1) + 1;
       serverTtsCacheHits += 1;
       return res.json({
@@ -641,114 +647,60 @@ export async function createServer() {
         });
       }
 
-      // Provider 4: Kokoro-82M Neural TTS (am_michael & af_nicole across EN, ES, FR, HI, IT, JA, PT, ZH)
-      if (provider === 'kokoro-tts') {
-        const kokoroUrl = (
-          endpointUrl ||
-          process.env.KOKORO_TTS_URL ||
-          'http://localhost:8880'
-        ).replace(/\/$/, '');
-        const rawVoice = String(voiceId || personaId || 'af_nicole').toLowerCase();
-        const resolvedKokoroVoice =
-          rawVoice.includes('mich') || rawVoice === 'nakul' || rawVoice === 'mateo'
-            ? 'am_michael'
-            : rawVoice.includes('nicole') || rawVoice === 'elena' || rawVoice === 'claire'
-              ? 'af_nicole'
-              : voiceId || 'af_nicole';
-        const kokoroLangMap: Record<string, string> = {
-          EN: 'a',
-          ES: 'e',
-          FR: 'f',
-          HI: 'h',
-          IT: 'i',
-          JA: 'j',
-          PT: 'p',
-          ZH: 'z'
-        };
-        const kokoroLangCode = kokoroLangMap[langCode.toUpperCase()] || 'a';
-
-        try {
-          const kokoroRes = await fetch(`${kokoroUrl}/v1/audio/speech`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              model: 'kokoro',
-              input: cleanText,
-              voice: resolvedKokoroVoice,
-              lang_code: kokoroLangCode,
-              response_format: 'wav',
-              speed: 1.0
-            }),
-            signal: AbortSignal.timeout(3500)
-          });
-
-          if (kokoroRes.ok) {
-            const arrayBuffer = await kokoroRes.arrayBuffer();
-            if (arrayBuffer.byteLength > 128) {
-              return storeAndRespond({
-                provider: 'kokoro-tts',
-                model: 'kokoro-82m-onnx-v1.0',
-                voiceName: resolvedKokoroVoice,
-                mimeType: 'audio/wav',
-                audioBase64: Buffer.from(arrayBuffer).toString('base64'),
-                langCode
-              });
-            }
-          }
-        } catch (_) {
-          // Local Kokoro daemon not running; use quota-free neural fallback
-        }
-
-        const neuralFallback = await fetchQuotaFreeNeuralTtsAudio(cleanText, langCode);
-        if (neuralFallback?.audioBase64) {
-          return storeAndRespond({
-            provider: 'kokoro-tts',
-            model: 'kokoro-82m-neural-bridge',
-            voiceName: resolvedKokoroVoice,
-            mimeType: neuralFallback.mimeType,
-            audioBase64: neuralFallback.audioBase64,
-            langCode
-          });
-        }
-
-        return res.status(502).json({
-          error: `Kokoro server at ${kokoroUrl} offline; client local Kokoro cache active.`,
-          fallbackRecommended: true
-        });
-      }
-
-      // Provider 5: Local Piper Neural TTS Server (Canonical 1.0x length_scale so speed is applied client-side)
-      if (provider === 'local-piper') {
-        const piperUrl = (endpointUrl || process.env.PIPER_TTS_URL || 'http://localhost:5000').replace(
-          /\/$/,
-          ''
-        );
-        const piperRes = await fetch(`${piperUrl}/api/text-to-speech`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: cleanText,
-            language: langCode.toLowerCase(),
-            length_scale: 1.0
-          })
+      // Local-first providers: Kokoro-82M HTTP -> Local Piper HTTP -> macOS Local Neural Speech (/usr/bin/say 24kHz WAV)
+      // Zero cloud translate.google.com fallback for local synthesis.
+      if (
+        provider === 'kokoro-tts' ||
+        provider === 'local-piper' ||
+        provider === 'browser-neural' ||
+        provider === 'macos-local'
+      ) {
+        const localResult = await synthesizeAndCacheLocalTts({
+          text: cleanText,
+          langCode,
+          provider,
+          personaId,
+          voiceId,
+          speed: Number(speed) || 1.0,
+          lessonId,
+          unitId,
+          endpointUrl,
+          cacheRootDir: SERVER_VOICES_FLATFILE_ROOT
         });
 
-        if (!piperRes.ok) {
-          return res.status(502).json({
-            error: `Local Piper server at ${piperUrl} returned ${piperRes.status}`,
-            fallbackRecommended: true
-          });
-        }
+        serverTtsMemoryCache.set(canonicalCacheKey, {
+          cacheKey: canonicalCacheKey,
+          provider: localResult.provider,
+          model: localResult.model,
+          voiceName: localResult.voiceName,
+          mimeType: localResult.mimeType,
+          audioBase64: localResult.audioBase64,
+          langCode: langCode.toUpperCase(),
+          normalizedText: normalizeTtsCacheText(cleanText),
+          lessonId,
+          unitId,
+          flatFilePath: localResult.flatFilePath,
+          syntheticTestFixture: false,
+          createdAt: Date.now(),
+          hitCount: 1
+        });
+        persistServerTtsDiskCache();
 
-        const arrayBuffer = await piperRes.arrayBuffer();
-        const base64 = Buffer.from(arrayBuffer).toString('base64');
-        return storeAndRespond({
-          provider: 'local-piper',
-          model: 'piper-neural-onnx',
-          voiceName: `piper-${langCode.toLowerCase()}`,
-          mimeType: 'audio/wav',
-          audioBase64: base64,
-          langCode
+        return res.json({
+          provider: localResult.provider,
+          model: localResult.model,
+          voiceName: localResult.voiceName,
+          mimeType: localResult.mimeType,
+          audioBase64: localResult.audioBase64,
+          spokenLangCode: localResult.spokenLangCode,
+          spokenText: localResult.spokenText,
+          wavMetrics: localResult.wavMetrics,
+          flatFilePath: localResult.flatFilePath,
+          speedAppliedClientSide: speed,
+          langCode: langCode.toUpperCase(),
+          cached: localResult.cached,
+          cacheLayer: localResult.cached ? 'server-local-flatfile' : 'local-model-synthesized',
+          cacheKey: canonicalCacheKey
         });
       }
 
@@ -777,7 +729,7 @@ export async function createServer() {
     const {
       prompt,
       systemInstruction = 'You are a helpful, culturally fluent language tutor and translator in GlobalPulse.',
-      provider = 'gemini-cloud',
+      provider = 'ollama-local',
       model,
       endpointUrl,
       apiKey
@@ -955,7 +907,13 @@ export async function createServer() {
   >();
 
   app.post('/api/translate/live', async (req, res) => {
-    const { text = '', srcLang = 'EN', tgtLang = 'UK', apiKey } = req.body || {};
+    const {
+      text = '',
+      srcLang = 'EN',
+      tgtLang = 'UK',
+      apiKey,
+      allowCloudFallback = false
+    } = req.body || {};
     const cleanText = String(text || '').trim();
     if (!cleanText) {
       return res.status(400).json({ error: 'text is required' });
@@ -985,63 +943,135 @@ export async function createServer() {
       NL: 'nl'
     };
 
+    const parseJsonTranslation = (rawReply: string, providerLabel: string) => {
+      const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) return null;
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (!parsed?.translatedText) return null;
+      return {
+        translatedText: String(parsed.translatedText).trim(),
+        phoneticString: String(parsed.phoneticString || '').trim(),
+        ipaHint: String(parsed.ipaHint || '').trim(),
+        provider: providerLabel
+      };
+    };
+
     try {
+      // 1. Local Ollama translation first
+      try {
+        const ollamaBase = (process.env.OLLAMA_BASE_URL || 'http://localhost:11434').replace(/\/$/, '');
+        const ollamaModel = process.env.OLLAMA_MODEL || 'llama3.2:latest';
+        const ollamaRes = await fetch(`${ollamaBase}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(2500),
+          body: JSON.stringify({
+            model: ollamaModel,
+            stream: false,
+            messages: [
+              {
+                role: 'user',
+                content: `Translate from ${srcLang} to ${tgtLang}. Return ONLY valid JSON with keys "translatedText", "phoneticString", and "ipaHint". Text: "${cleanText}"`
+              }
+            ]
+          })
+        });
+        if (ollamaRes.ok) {
+          const data = (await ollamaRes.json()) as { message?: { content?: string } };
+          const entry = parseJsonTranslation(data.message?.content || '', 'ollama-local');
+          if (entry) {
+            liveTranslationServerCache.set(cacheKey, entry);
+            return res.json({ ...entry, cached: false });
+          }
+        }
+      } catch (_) {
+        // Local Ollama not running or blocked; continue cascade
+      }
+
+      // 2. Local OpenAI-compatible runtime (LM Studio / vLLM / llama.cpp)
+      try {
+        const localOaiBase = (process.env.LOCAL_OPENAI_URL || 'http://localhost:1234/v1').replace(/\/$/, '');
+        const localOaiRes = await fetch(`${localOaiBase}/chat/completions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer lm-studio' },
+          signal: AbortSignal.timeout(1500),
+          body: JSON.stringify({
+            model: 'local-model',
+            messages: [
+              {
+                role: 'user',
+                content: `Translate from ${srcLang} to ${tgtLang}. Return ONLY valid JSON with keys "translatedText", "phoneticString", and "ipaHint". Text: "${cleanText}"`
+              }
+            ],
+            temperature: 0.2
+          })
+        });
+        if (localOaiRes.ok) {
+          const data = (await localOaiRes.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const entry = parseJsonTranslation(
+            data.choices?.[0]?.message?.content || '',
+            'openai-local'
+          );
+          if (entry) {
+            liveTranslationServerCache.set(cacheKey, entry);
+            return res.json({ ...entry, cached: false });
+          }
+        }
+      } catch (_) {
+        // Local OpenAI server not running
+      }
+
+      // 3. Optional Cloud Gemini fallback (only if explicitly enabled or user supplied API key)
       const ai = getServerGeminiClient(apiKey);
-      if (ai && Date.now() >= geminiTtsQuotaCooldownUntil) {
+      if (ai && (allowCloudFallback || apiKey) && Date.now() >= geminiTtsQuotaCooldownUntil) {
         try {
           const response = await ai.models.generateContent({
             model: 'gemini-3.8-flash',
             contents: `Translate the following text from ${srcLang} to ${tgtLang}. Return ONLY valid JSON with keys "translatedText", "phoneticString" (hyphenated English-friendly phonetic pronunciation), and "ipaHint" (IPA transcription). Text: "${cleanText}"`
           });
-          const rawReply = (response.text || '').trim();
-          const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
-          if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[0]);
-            if (parsed.translatedText) {
-              const entry = {
-                translatedText: String(parsed.translatedText).trim(),
-                phoneticString: String(parsed.phoneticString || '').trim(),
-                ipaHint: String(parsed.ipaHint || '').trim(),
-                provider: 'gemini-3.8-flash'
-              };
-              liveTranslationServerCache.set(cacheKey, entry);
-              return res.json({ ...entry, cached: false });
-            }
+          const entry = parseJsonTranslation((response.text || '').trim(), 'gemini-3.8-flash');
+          if (entry) {
+            liveTranslationServerCache.set(cacheKey, entry);
+            return res.json({ ...entry, cached: false });
           }
         } catch (_) {
-          // Fall through to quota-free neural translation endpoint
+          // Fall through
         }
       }
 
-      // Quota-free neural translation fallback
-      const sl = localeMap[srcLang.toUpperCase()] || 'auto';
-      const tl = localeMap[tgtLang.toUpperCase()] || 'uk';
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&dt=rm&q=${encodeURIComponent(cleanText)}`;
-      const gtxRes = await fetch(url, { signal: AbortSignal.timeout(5000) });
-      if (gtxRes.ok) {
-        const gtxData = (await gtxRes.json()) as unknown[];
-        const sentences = Array.isArray(gtxData?.[0]) ? (gtxData[0] as unknown[][]) : [];
-        const translatedText = sentences
-          .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
-          .join('')
-          .trim();
-        const translitSeg = sentences.find(
-          (seg) => Array.isArray(seg) && typeof seg[2] === 'string' && seg[2]
-        );
-        const phoneticString =
-          translitSeg && typeof translitSeg[2] === 'string'
-            ? `/${translitSeg[2]}/`
-            : '';
+      // 4. Cloud GTX translation ONLY when explicitly requested via allowCloudFallback === true
+      if (allowCloudFallback === true) {
+        const sl = localeMap[srcLang.toUpperCase()] || 'auto';
+        const tl = localeMap[tgtLang.toUpperCase()] || 'uk';
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&dt=rm&q=${encodeURIComponent(cleanText)}`;
+        const gtxRes = await fetch(url, { signal: AbortSignal.timeout(5000) });
+        if (gtxRes.ok) {
+          const gtxData = (await gtxRes.json()) as unknown[];
+          const sentences = Array.isArray(gtxData?.[0]) ? (gtxData[0] as unknown[][]) : [];
+          const translatedText = sentences
+            .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+            .join('')
+            .trim();
+          const translitSeg = sentences.find(
+            (seg) => Array.isArray(seg) && typeof seg[2] === 'string' && seg[2]
+          );
+          const phoneticString =
+            translitSeg && typeof translitSeg[2] === 'string'
+              ? `/${translitSeg[2]}/`
+              : '';
 
-        if (translatedText) {
-          const entry = {
-            translatedText,
-            phoneticString,
-            ipaHint: '',
-            provider: 'neural-gtx-bridge'
-          };
-          liveTranslationServerCache.set(cacheKey, entry);
-          return res.json({ ...entry, cached: false });
+          if (translatedText) {
+            const entry = {
+              translatedText,
+              phoneticString,
+              ipaHint: '',
+              provider: 'neural-gtx-bridge'
+            };
+            liveTranslationServerCache.set(cacheKey, entry);
+            return res.json({ ...entry, cached: false });
+          }
         }
       }
     } catch (_) {
@@ -1307,30 +1337,54 @@ export async function createServer() {
             ''
           );
           const r = await fetch(`${kokoroUrl}/v1/audio/voices`, {
-            signal: AbortSignal.timeout(1800)
+            signal: AbortSignal.timeout(1200)
           }).catch(() => null);
+          const macVoices = await getInstalledMacVoices();
           return res.json({
-            ok: true,
+            ok: Boolean(r && r.ok) || macVoices.length > 0,
             provider,
             latencyMs: Date.now() - startTime,
             message:
               r && r.ok
-                ? `Kokoro-82M server live at ${kokoroUrl} (am_michael & af_nicole verified).`
-                : `Kokoro-82M Pre-Cache Pipeline ready (am_michael & af_nicole deterministic + neural failover active).`
+                ? `Kokoro-82M local server live at ${kokoroUrl}.`
+                : macVoices.length > 0
+                  ? `Kokoro-82M HTTP offline at ${kokoroUrl}; macOS local neural speech ready (${macVoices.length} native voices across 17 UNL languages).`
+                  : `Kokoro-82M local HTTP server offline at ${kokoroUrl}.`
           });
         }
 
         if (provider === 'local-piper') {
-          const piperUrl = (endpointUrl || 'http://localhost:5000').replace(/\/$/, '');
-          const r = await fetch(`${piperUrl}/voices`).catch(() => null);
+          const piperUrl = (endpointUrl || process.env.PIPER_TTS_URL || 'http://localhost:5000').replace(
+            /\/$/,
+            ''
+          );
+          const r = await fetch(`${piperUrl}/voices`, {
+            signal: AbortSignal.timeout(1200)
+          }).catch(() => null);
+          const macVoices = await getInstalledMacVoices();
           return res.json({
-            ok: Boolean(r && r.ok),
+            ok: Boolean(r && r.ok) || macVoices.length > 0,
             provider,
             latencyMs: Date.now() - startTime,
             message:
               r && r.ok
                 ? `Local Piper TTS server reachable at ${piperUrl}.`
-                : `Local Piper TTS not detected at ${piperUrl} (automatic fallback active).`
+                : macVoices.length > 0
+                  ? `Local Piper HTTP server offline at ${piperUrl}; macOS local neural speech fallback active (${macVoices.length} voices).`
+                  : `Local Piper TTS not detected at ${piperUrl}.`
+          });
+        }
+
+        if (provider === 'macos-local' || provider === 'browser-neural') {
+          const macVoices = await getInstalledMacVoices();
+          return res.json({
+            ok: macVoices.length > 0 || provider === 'browser-neural',
+            provider,
+            latencyMs: Date.now() - startTime,
+            message:
+              macVoices.length > 0
+                ? `macOS local speech engine active (${macVoices.length} installed voices).`
+                : 'Browser SpeechSynthesis engine active.'
           });
         }
       }
@@ -1360,15 +1414,24 @@ export async function createServer() {
 
         if (provider === 'ollama-local') {
           const base = (endpointUrl || 'http://localhost:11434').replace(/\/$/, '');
-          const r = await fetch(`${base}/api/tags`).catch(() => null);
+          const r = await fetch(`${base}/api/tags`, {
+            signal: AbortSignal.timeout(1200)
+          }).catch(() => null);
+          let modelCount = 0;
+          if (r && r.ok) {
+            try {
+              const tagsData = (await r.json()) as { models?: unknown[] };
+              modelCount = Array.isArray(tagsData?.models) ? tagsData.models.length : 0;
+            } catch (_) {}
+          }
           return res.json({
             ok: Boolean(r && r.ok),
             provider,
             latencyMs: Date.now() - startTime,
             message:
               r && r.ok
-                ? `Local Ollama daemon verified at ${base}.`
-                : `Local Ollama daemon not reachable at ${base} (will use configured fallback).`
+                ? `Local Ollama daemon verified at ${base} (${modelCount} local models available).`
+                : `Local Ollama daemon offline at ${base}; deterministic offline curriculum tutor active.`
           });
         }
 

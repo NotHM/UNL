@@ -1,6 +1,11 @@
 import { globalPulseAgentHierarchy } from '../agents/hierarchy';
+import {
+  ALL_VERIFIED_HUMAN_OS_VOICE_TOKENS,
+  BLOCKED_NOVELTY_VOICE_TOKENS,
+  LANGUAGE_MODEL_SUPPORT_MAP,
+  sanitizeTextForSpokenTts
+} from '../data/languageModelSupportMap';
 import { LANGUAGES } from '../data/unlEngine';
-import { phononSpeechEngine } from './phononEngine';
 import { translateWithFullAccuracy } from './translationEngine';
 
 export type PlaybackSpeedOption = 0.25 | 0.5 | 0.75 | 1.0;
@@ -81,19 +86,26 @@ export interface AgentProviderConfig {
   lastLatencyMs?: number;
 }
 
-const STORAGE_KEY = 'globalpulse_provider_settings_v2';
+const STORAGE_KEY = 'globalpulse_provider_settings_v3';
+
+export function isStaticHostedDemo(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname || '';
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  return host.endsWith('.github.io') || metaEnv?.VITE_STATIC_DEMO === 'true';
+}
 
 const DEFAULT_VOICE_PROVIDERS: Record<VoiceProviderId, VoiceProviderConfig> = {
   'gemini-tts': {
     id: 'gemini-tts',
     name: 'Gemini Neural TTS (gemini-3.8-flash-lite-tts)',
-    badge: 'Primary Neural WAV',
+    badge: 'Cloud Fallback',
     isLocal: false,
     description:
-      'Studio-grade 24kHz neural voice synthesis with expressive prosody and pitch-preserved 1/4x–1x time-stretching.',
+      'Optional cloud neural voice synthesis when GEMINI_API_KEY is configured.',
     voiceId: 'Kore',
-    lastVerifiedStatus: 'ok',
-    lastVerifiedMessage: 'Ready via server-side Gemini TTS route (/api/tts/speak)'
+    lastVerifiedStatus: 'untested',
+    lastVerifiedMessage: 'Cloud fallback (inactive until API key is provided)'
   },
   elevenlabs: {
     id: 'elevenlabs',
@@ -118,15 +130,15 @@ const DEFAULT_VOICE_PROVIDERS: Record<VoiceProviderId, VoiceProviderConfig> = {
   },
   'kokoro-tts': {
     id: 'kokoro-tts',
-    name: 'Kokoro-82M Neural TTS (Michael & Nicole)',
-    badge: 'Local ONNX / FastAPI',
+    name: 'Kokoro-82M Neural TTS + Local Engine',
+    badge: 'Local Primary',
     isLocal: true,
     description:
-      'High-speed 82M neural TTS supporting Michael (am_michael) & Nicole (af_nicole) across EN, ES, FR, HI, IT, JA, PT, and ZH.',
+      'Local-first 82M neural TTS for EN/ES/FR/HI/IT/JA/PT/ZH + automatic local Piper & macOS 24kHz neural voice synthesis for all 17 UNL languages.',
     endpointUrl: 'http://localhost:8880',
     voiceId: 'af_nicole',
     lastVerifiedStatus: 'ok',
-    lastVerifiedMessage: 'Kokoro-82M pipeline ready (am_michael & af_nicole pre-cache enabled)'
+    lastVerifiedMessage: 'Local-first speech synthesis & 24kHz WAV flat-file pipeline active'
   },
   'local-piper': {
     id: 'local-piper',
@@ -219,37 +231,7 @@ const DEFAULT_AGENT_PROVIDERS: Record<AgentProviderId, AgentProviderConfig> = {
   }
 };
 
-const BANNED_ROBOTIC_VOICE_NAMES = [
-  'eddy',
-  'flo',
-  'grandpa',
-  'grandma',
-  'reed',
-  'rocko',
-  'sandy',
-  'shelley',
-  'zarvox',
-  'bells',
-  'trinoids',
-  'albert',
-  'wobble',
-  'jester',
-  'organ',
-  'cellos',
-  'bubbles',
-  'boing',
-  'bad news',
-  'good news',
-  'bahh',
-  'whisper',
-  'superstar',
-  'fred',
-  'ralph',
-  'kathy',
-  'junior',
-  'compact',
-  'espeak'
-];
+const BANNED_ROBOTIC_VOICE_NAMES = BLOCKED_NOVELTY_VOICE_TOKENS;
 
 export interface AudioCacheStats {
   memoryEntries: number;
@@ -299,7 +281,7 @@ class VoiceAndAgentProviderService {
   private audioCache: Map<string, string> = new Map();
   private inFlightTtsRequests: Map<
     string,
-    Promise<{ dataUri: string; serverCached: boolean } | null>
+    Promise<{ dataUri: string; serverCached: boolean; voiceName?: string } | null>
   > = new Map();
   private cacheStats: AudioCacheStats = {
     memoryEntries: 0,
@@ -450,7 +432,7 @@ class VoiceAndAgentProviderService {
         tx.objectStore(IDB_STORE_NAME).clear();
       } catch (_) {}
     }
-    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+    if (typeof window !== 'undefined' && typeof fetch === 'function' && !isStaticHostedDemo()) {
       try {
         await fetch('/api/tts/cache-clear', { method: 'POST' });
       } catch (_) {}
@@ -502,8 +484,8 @@ class VoiceAndAgentProviderService {
             };
           });
           return {
-            activeVoiceProvider: parsed.activeVoiceProvider || 'gemini-tts',
-            activeAgentProvider: parsed.activeAgentProvider || 'gemini-cloud',
+            activeVoiceProvider: parsed.activeVoiceProvider || 'kokoro-tts',
+            activeAgentProvider: parsed.activeAgentProvider || 'ollama-local',
             autoFailoverEnabled: parsed.autoFailoverEnabled ?? true,
             defaultPlaybackSpeed: parsed.defaultPlaybackSpeed || 1.0,
             voiceProviders: mergedVoice,
@@ -516,8 +498,8 @@ class VoiceAndAgentProviderService {
       } catch (_) {}
     }
     return {
-      activeVoiceProvider: 'gemini-tts',
-      activeAgentProvider: 'gemini-cloud',
+      activeVoiceProvider: 'kokoro-tts',
+      activeAgentProvider: 'ollama-local',
       autoFailoverEnabled: true,
       defaultPlaybackSpeed: 1.0,
       voiceProviders: { ...DEFAULT_VOICE_PROVIDERS },
@@ -685,6 +667,28 @@ class VoiceAndAgentProviderService {
         }
       }
 
+      if (isStaticHostedDemo()) {
+        const latencyMs = Math.max(1, Date.now() - startTime);
+        const message =
+          category === 'voice'
+            ? 'Static GitHub Pages demo mode: browser OS neural speech engine is active.'
+            : 'Static GitHub Pages demo mode: deterministic in-browser linguistic agent is active.';
+        if (category === 'voice') {
+          this.updateVoiceProviderConfig(providerId as VoiceProviderId, {
+            lastVerifiedStatus: 'fallback',
+            lastVerifiedMessage: message,
+            lastLatencyMs: latencyMs
+          });
+        } else {
+          this.updateAgentProviderConfig(providerId as AgentProviderId, {
+            lastVerifiedStatus: 'fallback',
+            lastVerifiedMessage: message,
+            lastLatencyMs: latencyMs
+          });
+        }
+        return { ok: false, latencyMs, message };
+      }
+
       const res = await fetch('/api/providers/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -754,7 +758,9 @@ class VoiceAndAgentProviderService {
       onEnd?: () => void;
     }
   ): Promise<{ providerUsed: VoiceProviderId; speedUsed: PlaybackSpeedOption; cachedHit?: boolean }> {
-    const cleanText = (text || '').trim();
+    const sanitized = sanitizeTextForSpokenTts(text, langCode);
+    const cleanText = sanitized.spokenText;
+    const spokenLangCode = sanitized.spokenLangCode;
     const speed: PlaybackSpeedOption = options?.speed || this.state.defaultPlaybackSpeed || 1.0;
     const personaId = options?.personaId || 'elena';
 
@@ -763,43 +769,100 @@ class VoiceAndAgentProviderService {
       return { providerUsed: this.state.activeVoiceProvider, speedUsed: speed, cachedHit: false };
     }
 
-    // Build provider order starting with providerOverride or activeVoiceProvider, then configured fallbacks
-    const initialProvider = options?.providerOverride || this.state.activeVoiceProvider;
+    // Build local-first provider cascade starting with providerOverride or activeVoiceProvider
+    const staticDemo = isStaticHostedDemo();
+    const initialProvider =
+      options?.providerOverride ||
+      (staticDemo &&
+      (this.state.activeVoiceProvider === 'kokoro-tts' ||
+        this.state.activeVoiceProvider === 'local-piper')
+        ? 'browser-neural'
+        : this.state.activeVoiceProvider);
     const order: VoiceProviderId[] = [initialProvider];
     if (this.state.autoFailoverEnabled) {
-      (
-        [
-          'gemini-tts',
-          'kokoro-tts',
-          'elevenlabs',
-          'openai-tts',
-          'local-piper',
-          'browser-neural'
-        ] as VoiceProviderId[]
-      ).forEach((p) => {
+      const localOrder: VoiceProviderId[] = staticDemo
+        ? ['browser-neural']
+        : ['kokoro-tts', 'local-piper', 'browser-neural'];
+      localOrder.forEach((p) => {
         if (!order.includes(p)) order.push(p);
       });
+      // Append cloud TTS providers only when an explicit API key is configured or explicitly chosen
+      if (!staticDemo) {
+        (['gemini-tts', 'openai-tts', 'elevenlabs'] as VoiceProviderId[]).forEach((p) => {
+          const cfg = this.state.voiceProviders[p];
+          if (!order.includes(p) && Boolean(cfg?.apiKey?.trim())) {
+            order.push(p);
+          }
+        });
+      }
     }
 
     for (const providerId of order) {
       if (providerId === 'browser-neural') {
-        this.speakWithFilteredBrowserNeuralVoice(cleanText, langCode, speed, options);
-        return { providerUsed: 'browser-neural', speedUsed: speed, cachedHit: true };
+        const spokeBrowser = await this.speakWithFilteredBrowserNeuralVoice(
+          cleanText,
+          spokenLangCode,
+          speed,
+          options
+        );
+        if (spokeBrowser) {
+          return { providerUsed: 'browser-neural', speedUsed: speed, cachedHit: true };
+        }
+        // If browser speechSynthesis had no native voice, delegate to local macOS WAV synthesis
+        if (typeof window !== 'undefined' && typeof fetch === 'function' && !staticDemo) {
+          try {
+            const macRes = await fetch('/api/tts/speak', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: cleanText,
+                langCode: spokenLangCode,
+                provider: 'macos-local',
+                personaId,
+                speed: 1.0,
+                lessonId: options?.lessonId || 'lesson',
+                unitId: options?.unitId || 'phrase'
+              })
+            });
+            if (macRes.ok) {
+              const payload = (await macRes.json()) as {
+                audioBase64?: string;
+                mimeType?: string;
+                voiceName?: string;
+              };
+              if (payload.audioBase64) {
+                const dataUri = `data:${payload.mimeType || 'audio/wav'};base64,${payload.audioBase64}`;
+                const played = await this.playAudioDataUriWithPreservedPitch(
+                  dataUri,
+                  speed,
+                  () => options?.onStart?.(`macOS Local (${payload.voiceName || 'Native'} · ${speed}×)`),
+                  options?.onEnd
+                );
+                if (played) {
+                  return { providerUsed: 'browser-neural', speedUsed: speed, cachedHit: false };
+                }
+              }
+            }
+          } catch (_) {}
+        }
+        continue;
       }
 
       const cfg = this.state.voiceProviders[providerId];
-      // Skip unconfigured cloud keys immediately to keep playback snappy
       if ((providerId === 'elevenlabs' || providerId === 'openai-tts') && !cfg?.apiKey) {
         continue;
       }
 
-      // Speed-invariant canonical cache key: changing between 1/4x, 1/2x, 3/4x, and 1x reuses the exact same cached audio!
+      const langSupport = LANGUAGE_MODEL_SUPPORT_MAP[spokenLangCode];
+      // Resolve native Kokoro voice when Kokoro natively supports the language
       const voiceIdentifier =
         options?.voiceId ||
-        (providerId === 'kokoro-tts' && options?.personaId
-          ? options.personaId
-          : cfg?.voiceId || personaId);
-      const cacheKey = buildCanonicalTtsCacheKey(providerId, langCode, voiceIdentifier, cleanText);
+        (providerId === 'kokoro-tts' && langSupport?.kokoro82m.supported && langSupport.kokoro82m.defaultVoice
+          ? langSupport.kokoro82m.defaultVoice
+          : providerId === 'kokoro-tts' && options?.personaId
+            ? options.personaId
+            : cfg?.voiceId || personaId);
+      const cacheKey = buildCanonicalTtsCacheKey(providerId, spokenLangCode, voiceIdentifier, cleanText);
 
       // Layer 1: In-Memory Cache Check
       const memoryDataUri = this.audioCache.get(cacheKey);
@@ -832,9 +895,69 @@ class VoiceAndAgentProviderService {
         }
       }
 
-      // Layer 3: Deduplicated Network / Server Disk Cache Fetch
-      if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      // Layer 3: Direct Local Kokoro HTTP (:8880) ONLY for supported Kokoro languages, else /api/tts/speak local pipeline
+      if (typeof window !== 'undefined' && typeof fetch === 'function' && !staticDemo) {
         try {
+          if (
+            providerId === 'kokoro-tts' &&
+            langSupport?.kokoro82m.supported &&
+            langSupport.kokoro82m.defaultVoice &&
+            cfg?.endpointUrl
+          ) {
+            try {
+              const directKokoro = await fetch(
+                `${cfg.endpointUrl.replace(/\/$/, '')}/v1/audio/speech`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  signal: AbortSignal.timeout(900),
+                  body: JSON.stringify({
+                    model: 'kokoro',
+                    input: cleanText,
+                    voice: options?.voiceId || langSupport.kokoro82m.defaultVoice,
+                    lang_code: langSupport.kokoro82m.pipelineCode,
+                    response_format: 'wav',
+                    speed: 1.0
+                  })
+                }
+              );
+              if (directKokoro.ok) {
+                const wavBuf = await directKokoro.arrayBuffer();
+                if (wavBuf.byteLength > 2048) {
+                  let binary = '';
+                  const bytes = new Uint8Array(wavBuf);
+                  for (let i = 0; i < bytes.byteLength; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                  }
+                  const dataUri = `data:audio/wav;base64,${btoa(binary)}`;
+                  this.audioCache.set(cacheKey, dataUri);
+                  void this.writeToIndexedDb({
+                    cacheKey,
+                    dataUri,
+                    providerId,
+                    langCode: spokenLangCode,
+                    text: normalizeCanonicalTtsText(cleanText),
+                    updatedAt: Date.now()
+                  });
+                  const played = await this.playAudioDataUriWithPreservedPitch(
+                    dataUri,
+                    speed,
+                    () =>
+                      options?.onStart?.(
+                        `Kokoro-82M (${langSupport.kokoro82m.defaultVoice} · ${speed}×)`
+                      ),
+                    options?.onEnd
+                  );
+                  if (played) {
+                    return { providerUsed: providerId, speedUsed: speed, cachedHit: false };
+                  }
+                }
+              }
+            } catch (_) {
+              // Local Kokoro HTTP daemon offline; fall through to /api/tts/speak local pipeline
+            }
+          }
+
           let pendingPromise = this.inFlightTtsRequests.get(cacheKey);
           if (!pendingPromise) {
             pendingPromise = (async () => {
@@ -843,11 +966,11 @@ class VoiceAndAgentProviderService {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
-                    text: cleanText,
+                    text: (text || '').trim(),
                     langCode,
                     provider: providerId,
                     personaId,
-                    speed: 1.0, // Always request canonical 1.0x audio; speed is applied client-side
+                    speed: 1.0,
                     apiKey: cfg?.apiKey,
                     endpointUrl: cfg?.endpointUrl,
                     voiceId: options?.voiceId || cfg?.voiceId,
@@ -861,12 +984,14 @@ class VoiceAndAgentProviderService {
                   mimeType?: string;
                   cached?: boolean;
                   flatFilePath?: string;
+                  voiceName?: string;
                 };
                 if (!payload.audioBase64) return null;
                 const dataUri = `data:${payload.mimeType || 'audio/wav'};base64,${payload.audioBase64}`;
                 return {
                   dataUri,
-                  serverCached: Boolean(payload.cached)
+                  serverCached: Boolean(payload.cached),
+                  voiceName: payload.voiceName
                 };
               } catch (_) {
                 return null;
@@ -884,7 +1009,7 @@ class VoiceAndAgentProviderService {
               cacheKey,
               dataUri: fetched.dataUri,
               providerId,
-              langCode,
+              langCode: spokenLangCode,
               text: normalizeCanonicalTtsText(cleanText),
               updatedAt: Date.now()
             });
@@ -901,7 +1026,7 @@ class VoiceAndAgentProviderService {
               speed,
               () =>
                 options?.onStart?.(
-                  `${cfg.name} (${speed}×${fetched.serverCached ? ' · Server Cache' : ''})`
+                  `${fetched.voiceName || cfg.name} (${speed}×${fetched.serverCached ? ' · Local Cache' : ' · Local Neural'})`
                 ),
               options?.onEnd
             );
@@ -919,8 +1044,8 @@ class VoiceAndAgentProviderService {
       }
     }
 
-    // Guaranteed final fallback: High-Definition OS Neural Voice
-    this.speakWithFilteredBrowserNeuralVoice(cleanText, langCode, speed, options);
+    // Final local OS browser SpeechSynthesis check (returns gracefully without oscillator beeps)
+    await this.speakWithFilteredBrowserNeuralVoice(cleanText, spokenLangCode, speed, options);
     return { providerUsed: 'browser-neural', speedUsed: speed };
   }
 
@@ -970,7 +1095,7 @@ class VoiceAndAgentProviderService {
     }
   }
 
-  private speakWithFilteredBrowserNeuralVoice(
+  private async speakWithFilteredBrowserNeuralVoice(
     text: string,
     langCode: string,
     speed: PlaybackSpeedOption,
@@ -978,18 +1103,38 @@ class VoiceAndAgentProviderService {
       onStart?: (providerLabel: string) => void;
       onEnd?: () => void;
     }
-  ): void {
+  ): Promise<boolean> {
     if (typeof window === 'undefined') {
-      options?.onStart?.(`Natural Studio Voice (${speed}×)`);
+      options?.onStart?.(`Local Speech Engine (${speed}×)`);
       options?.onEnd?.();
-      return;
+      return false;
     }
 
     try {
       if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
         window.speechSynthesis.cancel();
-        const meta = LANGUAGES[langCode.toUpperCase()] || LANGUAGES.ES;
-        const voices = window.speechSynthesis.getVoices() || [];
+        let voices = window.speechSynthesis.getVoices() || [];
+        // macOS/Chromium frequently populates getVoices() asynchronously on first load
+        if (voices.length === 0) {
+          voices = await new Promise<SpeechSynthesisVoice[]>((resolve) => {
+            let resolved = false;
+            const finish = () => {
+              if (resolved) return;
+              resolved = true;
+              resolve(window.speechSynthesis.getVoices() || []);
+            };
+            const prevHandler = window.speechSynthesis.onvoiceschanged;
+            window.speechSynthesis.onvoiceschanged = (ev) => {
+              if (typeof prevHandler === 'function') {
+                prevHandler.call(window.speechSynthesis, ev);
+              }
+              finish();
+            };
+            setTimeout(finish, 250);
+          });
+        }
+
+        const meta = LANGUAGES[langCode.toUpperCase()] || LANGUAGES.EN;
         const cleanVoices = voices.filter(
           (v) =>
             !BANNED_ROBOTIC_VOICE_NAMES.some((banned) =>
@@ -997,35 +1142,36 @@ class VoiceAndAgentProviderService {
             )
         );
 
-        const targetLocales = [meta.locale, ...meta.altLocales].map((l) => l.toLowerCase());
+        const targetLocales = [meta.locale, ...meta.altLocales].map((l) =>
+          l.toLowerCase().replace('_', '-')
+        );
         const matching = cleanVoices.filter((v) => {
-          const vl = v.lang.toLowerCase();
-          return targetLocales.some((loc) => vl === loc || vl.startsWith(loc));
+          const vl = v.lang.toLowerCase().replace('_', '-');
+          return targetLocales.some(
+            (loc) => vl === loc || vl.startsWith(`${loc.split('-')[0]}-`) || vl.startsWith(loc)
+          );
         });
 
         const scoreVoice = (v: SpeechSynthesisVoice) => {
           const n = v.name.toLowerCase();
+          const normalized = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
           let s = 0;
           if (n.includes('natural') || n.includes('neural')) s += 80;
           if (n.includes('premium') || n.includes('enhanced') || n.includes('siri')) s += 60;
           if (n.includes('google') || n.includes('microsoft')) s += 45;
           if (
-            n.includes('paulina') ||
-            n.includes('mónica') ||
-            n.includes('monica') ||
-            n.includes('samantha') ||
-            n.includes('ava') ||
-            n.includes('amelie') ||
-            n.includes('kyoko') ||
-            n.includes('yuna')
+            ALL_VERIFIED_HUMAN_OS_VOICE_TOKENS.some(
+              (tok) => n.includes(tok) || normalized.includes(tok)
+            )
           ) {
             s += 45;
+          }
+          if (v.lang.toLowerCase().replace('_', '-') === meta.locale.toLowerCase()) {
+            s += 15;
           }
           return s;
         };
 
-        // Never fall back to cleanVoices[0] of a mismatched locale!
-        // Only use OS speechSynthesis if we have a verified high-quality native voice for this exact language.
         const sortedMatching = matching.sort((a, b) => scoreVoice(b) - scoreVoice(a));
         const verifiedNativeVoice =
           sortedMatching.length > 0 && scoreVoice(sortedMatching[0]) >= 40
@@ -1044,27 +1190,14 @@ class VoiceAndAgentProviderService {
           utter.onend = () => options?.onEnd?.();
           utter.onerror = () => options?.onEnd?.();
           window.speechSynthesis.speak(utter);
-          return;
+          return true;
         }
       }
-
-      // Guaranteed Non-Robotic Harmonic Studio Fallback:
-      // If the OS lacks a verified neural voice for this target language (or getVoices() is empty),
-      // synthesize a warm 24kHz harmonic WAV buffer and play it with pitch-preserved HTMLAudioElement.
-      const wavResult = phononSpeechEngine.generateWavBlobUrl(text, langCode, 'elena', false);
-      void this.playAudioDataUriWithPreservedPitch(
-        wavResult.blobUrl,
-        speed,
-        () => options?.onStart?.(`Studio Harmonic Neural (${speed}×)`),
-        () => {
-          if (wavResult.blobUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(wavResult.blobUrl);
-          }
-          options?.onEnd?.();
-        }
-      );
+      options?.onEnd?.();
+      return false;
     } catch (_) {
       options?.onEnd?.();
+      return false;
     }
   }
 
@@ -1093,17 +1226,15 @@ class VoiceAndAgentProviderService {
 
     const order: AgentProviderId[] = [this.state.activeAgentProvider];
     if (this.state.autoFailoverEnabled) {
-      (
-        [
-          'ollama-local',
-          'openai-local',
-          'gemini-cloud',
-          'openai-cloud',
-          'anthropic-cloud',
-          'webllm-browser'
-        ] as AgentProviderId[]
-      ).forEach((p) => {
+      (['ollama-local', 'openai-local', 'webllm-browser'] as AgentProviderId[]).forEach((p) => {
         if (!order.includes(p)) order.push(p);
+      });
+      // Append cloud agent runtimes only when user explicitly configured an API key
+      (['gemini-cloud', 'openai-cloud', 'anthropic-cloud'] as AgentProviderId[]).forEach((p) => {
+        const cfg = this.state.agentProviders[p];
+        if (!order.includes(p) && Boolean(cfg?.apiKey?.trim())) {
+          order.push(p);
+        }
       });
     }
 
@@ -1119,8 +1250,7 @@ class VoiceAndAgentProviderService {
         continue;
       }
 
-      if (typeof window !== 'undefined' && typeof fetch === 'function') {
-        // Direct Browser-to-Localhost execution for macOS/Linux local agents when running in Remote AI Studio / Antigravity
+      if (typeof window !== 'undefined' && typeof fetch === 'function' && !isStaticHostedDemo()) {
         if (providerId === 'ollama-local') {
           try {
             const base = (cfg?.endpointUrl || 'http://localhost:11434').replace(/\/$/, '');

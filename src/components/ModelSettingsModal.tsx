@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { LANGUAGE_MODEL_SUPPORT_MAP } from '../data/languageModelSupportMap';
 import { LANGUAGES, validateAllLanguageSettings } from '../data/unlEngine';
 import {
   localMeshModelService,
@@ -353,6 +354,67 @@ export const ModelSettingsModal: React.FC<ModelSettingsModalProps> = ({
                 </div>
               );
             })()}
+
+            {/* 17-Language Local Model & Voice Support Matrix */}
+            <div
+              data-testid="language-model-support-matrix"
+              className="p-4 rounded-2xl bg-slate-900/90 border border-sky-500/30 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold text-white">
+                    17-Language Local Model &amp; Voice Support Map
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Defaults to 100% local speech (Kokoro-82M / Piper / macOS 24kHz WAV) and local Ollama LLMs before any optional cloud fallback.
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono font-bold">
+                  Local-First Active ({Object.keys(LANGUAGE_MODEL_SUPPORT_MAP).length} Languages)
+                </span>
+              </div>
+              <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/70">
+                <table className="w-full text-left border-collapse text-[11px]">
+                  <thead className="sticky top-0 bg-slate-900 text-slate-300 font-mono">
+                    <tr>
+                      <th className="py-1.5 px-2.5">Code</th>
+                      <th className="py-1.5 px-2.5">Language &amp; Hub</th>
+                      <th className="py-1.5 px-2.5">Kokoro-82M</th>
+                      <th className="py-1.5 px-2.5">Local Piper / macOS</th>
+                      <th className="py-1.5 px-2.5">Local LLMs</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/80 text-slate-300">
+                    {Object.values(LANGUAGE_MODEL_SUPPORT_MAP).map((entry) => (
+                      <tr key={entry.code} className="hover:bg-slate-900/50">
+                        <td className="py-1.5 px-2.5 font-mono font-bold text-sky-300">
+                          {entry.code}
+                        </td>
+                        <td className="py-1.5 px-2.5">
+                          <span className="text-white font-semibold">{entry.nativeName}</span>{' '}
+                          <span className="text-slate-400">({entry.countryLabel})</span>
+                        </td>
+                        <td className="py-1.5 px-2.5 font-mono">
+                          {entry.kokoro82m.supported ? (
+                            <span className="text-emerald-300">
+                              ✓ {entry.kokoro82m.defaultVoice} ({entry.kokoro82m.mode})
+                            </span>
+                          ) : (
+                            <span className="text-amber-300">→ Local Route</span>
+                          )}
+                        </td>
+                        <td className="py-1.5 px-2.5 font-mono text-slate-200">
+                          {entry.macosLocalVoice.primaryVoice} ({entry.macosLocalVoice.macLocale})
+                        </td>
+                        <td className="py-1.5 px-2.5 font-mono text-slate-400">
+                          {entry.localLlmSupport.ollamaModels.slice(0, 2).join(', ')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
             {/* Natural Voice Providers List */}
             <div className="space-y-3">

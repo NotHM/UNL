@@ -76,6 +76,14 @@ export const SUBLEVEL_MULTILINGUAL_CORPUS: Record<
     HI: {
       native: 'आप यहाँ सुरक्षित हैं; यह सेवा निःशुल्क और गोपनीय है।',
       phonetic: 'aap ya-HAAN su-rak-SHIT hain yah SE-vaa ni-SHULK aur gop-NEE-ya hai'
+    },
+    ASL: {
+      native: 'HERE [IX:YOU] SAFE SERVICE FREE CONFIDENTIAL',
+      phonetic: '[Palms-Down-Here] + [Point-Forward] + [Crossed-Wrists-Open] + [Alternating-Palms] + [F-Hands-Out] + [Secret-Hold]'
+    },
+    BRL: {
+      native: '⠽⠳⠀⠁⠗⠑⠀⠎⠁⠋⠑⠀⠓⠑⠗⠑⠂⠀⠹⠊⠎⠀⠎⠑⠗⠧⠊⠉⠑⠀⠊⠎⠀⠋⠗⠑⠑⠀⠯⠀⠉⠕⠝⠋⠊⠙⠑⠝⠞⠊⠁⠇⠲',
+      phonetic: 'you are safe here, this service is free and confidential (UEB Grade-2)'
     }
   },
   'ul1-2': {
@@ -1152,6 +1160,26 @@ export const SUBLEVEL_MULTILINGUAL_CORPUS: Record<
     UK: {
       native: 'Вітаю, мене звати Олена, я з Києва і працюю вчителькою.',
       phonetic: 'vi-TA-yu me-NE ZVA-ty o-LE-na ya z KY-ye-va i pra-TSYU-yu vchy-TEL-ko-yu'
+    },
+    IT: {
+      native: 'Ciao, mi chiamo Marco, vengo da Roma e lavoro come insegnante.',
+      phonetic: 'CHOW mee KYAH-moh MAR-koh VEN-goh dah ROH-mah eh lah-VOH-roh KOH-meh een-seh-NYAN-teh'
+    },
+    PT: {
+      native: 'Olá, meu nome é Lucas, sou de São Paulo e trabalho como professor.',
+      phonetic: 'oh-LAH mew NOH-mee eh LOO-kahs sow jee sah-oh POW-loo ee trah-BAH-lyoo KOH-moo proh-feh-SOHR'
+    },
+    HI: {
+      native: 'नमस्ते, मेरा नाम आरव है, मैं दिल्ली से हूँ और मैं शिक्षक के रूप में काम करता हूँ।',
+      phonetic: 'na-mas-TE me-RAA naam AA-rav hai main DIL-lee se hoon aur main SHIK-shak ke roop mein kaam kar-TAA hoon'
+    },
+    ASL: {
+      native: 'HELLO [IX:ME] NAME C-A-R-L-O-S FROM M-A-D-R-I-D WORK TEACHER',
+      phonetic: '[Wave] + [Point-Self] + [H-Tap] + C-A-R-L-O-S + [Pull-Back] + M-A-D-R-I-D + [Wrists-Tap] + [Teach-Agent]'
+    },
+    BRL: {
+      native: '⠓⠑⠇⠇⠕⠂⠀⠍⠽⠀⠝⠁⠍⠑⠀⠊⠎⠀⠉⠁⠗⠇⠕⠎⠂⠀⠊⠀⠁⠍⠀⠋⠗⠕⠍⠀⠍⠁⠙⠗⠊⠙⠀⠯⠀⠊⠀⠺⠕⠗⠅⠀⠁⠎⠀⠁⠀⠞⠑⠁⠡⠑⠗⠲',
+      phonetic: 'hello, my name is carlos, i am from madrid and i work as a teacher (UEB Grade-2)'
     }
   },
   'a1-2': {

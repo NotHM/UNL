@@ -191,6 +191,7 @@ export interface PreCachedUtteranceArtifact {
   audioBase64: string;
   dataUri: string;
   usedLiveKokoroDaemon: boolean;
+  syntheticTestFixture: boolean;
 }
 
 export interface LanguagePreCacheSummary {
@@ -576,7 +577,8 @@ async function preCacheSingleItemWithVoice(params: {
     mimeType: 'audio/wav',
     audioBase64,
     dataUri,
-    usedLiveKokoroDaemon: usedLive
+    usedLiveKokoroDaemon: usedLive,
+    syntheticTestFixture: !usedLive
   };
 }
 

@@ -186,11 +186,67 @@ export const TOURIST_PASS_TIERS: TouristPassSubTier[] = [
         nativeByLang: {
           ES: {
             native: 'Hola, mi nombre es Elena y estoy con el equipo comunitario.',
-            phonetic: 'OH-lah mee NOHM-breh ehs eh-LEH-nah ee ehs-TOY kohn ehl eh-KEE-poh'
+            phonetic: 'OH-lah mee NOHM-breh ehs eh-LEH-nah ee ehs-TOY kohn ehl eh-KEE-poh koh-moo-nee-TAH-ryoh'
           },
           FR: {
             native: "Bonjour, je m'appelle Elena et je suis avec l'équipe communautaire.",
-            phonetic: 'bohn-zhoor zhuh mah-pehl eh-leh-nah'
+            phonetic: 'bohn-ZHOOR zhuh mah-PEHL eh-leh-NAH eh zhuh swee za-VEHK leh-KEEP koh-mü-noh-TEHR'
+          },
+          DE: {
+            native: 'Hallo, ich heiße Elena und gehöre zum Gemeinschaftsteam.',
+            phonetic: 'HAH-loh ikh HEY-suh eh-LEH-nah oont guh-HOE-ruh tsoom guh-MEYN-shahfts-teem'
+          },
+          IT: {
+            native: 'Ciao, mi chiamo Elena e faccio parte del team della comunità.',
+            phonetic: 'CHOW mee KYAH-moh EH-leh-nah eh FAH-choh PAR-teh dehl teem DEHL-lah koh-moo-nee-TAH'
+          },
+          PT: {
+            native: 'Olá, meu nome é Elena e faço parte da equipe comunitária.',
+            phonetic: 'oh-LAH mew NOH-mee eh eh-LEH-nah ee FAH-soo PAR-chee dah eh-KEE-pee koh-moo-nee-TAH-ree-ah'
+          },
+          JA: {
+            native: 'こんにちは、エレーナと申します。地域チームの一員です。',
+            phonetic: 'kon-ni-chi-wa e-ree-na to moo-shi-ma-su chi-i-ki chii-mu no i-chi-in de-su'
+          },
+          KO: {
+            native: '안녕하세요, 제 이름은 엘레나이고 지역사회 팀 소속입니다.',
+            phonetic: 'an-nyeong-ha-se-yo je i-reum-eun el-le-na-i-go ji-yeok-sa-hoe tim so-sok-im-ni-da'
+          },
+          ZH: {
+            native: '您好，我叫埃琳娜，我是社区团队的成员。',
+            phonetic: 'nín hǎo wǒ jiào āi-lín-nà wǒ shì shè-qū tuán-duì de chéng-yuán'
+          },
+          AR: {
+            native: 'مرحباً، اسمي إيلينا وأنا من فريق المجتمع.',
+            phonetic: 'MAR-ha-ban IS-mee ee-LEE-na wa A-na min fa-REEQ al-muj-TA-ma'
+          },
+          HI: {
+            native: 'नमस्ते, मेरा नाम एलेना है और मैं सामुदायिक टीम से हूँ।',
+            phonetic: 'na-mas-TE me-RAA naam e-LE-na hai aur main saa-mu-DAA-yik teem se hoon'
+          },
+          RU: {
+            native: 'Здравствуйте, меня зовут Елена, я из общественной команды.',
+            phonetic: 'ZDRAST-vooy-tye mye-NYA za-VOOT ye-LYE-na ya eez ab-SHCHEST-vyen-nay ka-MAN-dy'
+          },
+          UK: {
+            native: 'Вітаю, мене звати Олена, і я з громадської команди.',
+            phonetic: 'vi-TA-yu me-NE ZVA-ty o-LE-na i ya z hro-MAD-sko-yi ko-MAN-dy'
+          },
+          NL: {
+            native: 'Hallo, ik heet Elena en ik hoor bij het buurtteam.',
+            phonetic: 'HAH-loh ik hayt eh-LEH-nah en ik hor bey het BUURT-teem'
+          },
+          HE: {
+            native: 'שלום, שמי אלנה ואני מצוות הקהילה.',
+            phonetic: 'sha-LOM shmee e-LE-na ve-a-NEE mi-TSE-vet ha-ke-hee-LAH'
+          },
+          ASL: {
+            native: 'HELLO [IX:ME] NAME E-L-E-N-A [IX:ME] WITH COMMUNITY TEAM',
+            phonetic: '[Wave] + [Point-Self] + [H-Tap] + E-L-E-N-A + [Hands-Together] + [Group-Circle]'
+          },
+          BRL: {
+            native: '⠓⠊⠂⠀⠍⠽⠀⠝⠁⠍⠑⠀⠊⠎⠀⠑⠇⠑⠝⠁⠀⠯⠀⠊⠀⠁⠍⠀⠾⠀⠮⠀⠉⠕⠍⠍⠥⠝⠊⠞⠽⠀⠞⠑⠁⠍⠲',
+            phonetic: 'hi, my name is elena and i am with the community team (UEB Grade-2)'
           }
         }
       },
@@ -200,6 +256,66 @@ export const TOURIST_PASS_TIERS: TouristPassSubTier[] = [
           ES: {
             native: '¿Cómo se deletrea su apellido?',
             phonetic: 'KOH-moh seh deh-leh-TREH-ah soo ah-peh-YEE-doh'
+          },
+          FR: {
+            native: 'Comment épelez-vous votre nom de famille ?',
+            phonetic: 'koh-mahn teh-puh-leh voo vohtr nohn duh fah-MEEY'
+          },
+          DE: {
+            native: 'Wie buchstabiert man Ihren Nachnamen?',
+            phonetic: 'vee bookh-shtah-BEERT mahn EE-ren NAHKH-nah-men'
+          },
+          IT: {
+            native: 'Come si scrive il suo cognome?',
+            phonetic: 'KOH-meh see SKREE-veh eel SOO-oh koh-NYOH-meh'
+          },
+          PT: {
+            native: 'Como se soletra o seu sobrenome?',
+            phonetic: 'KOH-moo see soh-LEH-trah oo sew soh-breh-NOH-mee'
+          },
+          JA: {
+            native: 'ご苗字のつづりを教えていただけますか？',
+            phonetic: 'go-myoo-ji no tsu-zu-ri o o-shi-e-te i-ta-da-ke-ma-su ka'
+          },
+          KO: {
+            native: '성씨의 철자가 어떻게 되나요?',
+            phonetic: 'seong-ssi-ui cheol-ja-ga eo-tteo-ke doe-na-yo'
+          },
+          ZH: {
+            native: '请问您的姓氏怎么拼写？',
+            phonetic: 'qǐng-wèn nín de xìng-shì zěn-me pīn-xiě'
+          },
+          AR: {
+            native: 'كيف تتهجى اسم عائلتك؟',
+            phonetic: 'KAY-fa ta-ta-HAJ-ja ism aa-i-LA-tak'
+          },
+          HI: {
+            native: 'आप अपना अंतिम नाम कैसे लिखते हैं?',
+            phonetic: 'aap ap-NAA an-TIM naam KAI-se likh-TE hain'
+          },
+          RU: {
+            native: 'Как пишется ваша фамилия по буквам?',
+            phonetic: 'kak PEE-shet-sya VA-sha fa-MEE-lee-ya po BOOK-vam'
+          },
+          UK: {
+            native: 'Як пишеться ваше прізвище по літерах?',
+            phonetic: 'yak PY-shet-sya VA-she PRIZ-vysh-che po LI-te-rakh'
+          },
+          NL: {
+            native: 'Hoe spelt u uw achternaam?',
+            phonetic: 'hoo spelt uu uuw AHKH-ter-naam'
+          },
+          HE: {
+            native: 'איך מאייתים את שם המשפחה שלך?',
+            phonetic: 'eych me-a-ye-TEEM et shem ha-mish-pa-CHAH shel-CHA'
+          },
+          ASL: {
+            native: '[IX:YOU] LAST NAME FINGERSPELL HOW',
+            phonetic: '[Point-Forward] + [End-Sign] + [H-Tap] + [Wiggle-Fingers] + [Knuckles-Turn]'
+          },
+          BRL: {
+            native: '⠓⠕⠺⠀⠙⠕⠀⠽⠳⠀⠎⠏⠑⠇⠇⠀⠽⠳⠗⠀⠇⠁⠌⠀⠝⠁⠍⠑⠦',
+            phonetic: 'how do you spell your last name? (UEB Grade-2)'
           }
         }
       },
@@ -209,6 +325,66 @@ export const TOURIST_PASS_TIERS: TouristPassSubTier[] = [
           ES: {
             native: 'Usted está seguro aquí; este servicio es gratuito y confidencial.',
             phonetic: 'oos-TEHD ehs-TAH seh-GOO-roh ah-KEE EHS-teh sehr-BEE-syoh ehs grah-TWEE-toh'
+          },
+          FR: {
+            native: 'Vous êtes en sécurité ici ; ce service est gratuit et confidentiel.',
+            phonetic: 'voo zeht ahn seh-koo-ree-TEH ee-SEE suh sehr-VEES eh grah-TWEE eh kohn-fee-dahn-SYEHL'
+          },
+          DE: {
+            native: 'Sie sind hier in Sicherheit; dieser Service ist kostenlos und vertraulich.',
+            phonetic: 'zee zint heer in ZIH-kher-heyt DEE-zer ZER-vis ist KOHS-ten-lohs oont fer-TROW-likh'
+          },
+          IT: {
+            native: 'Lei è al sicuro qui; questo servizio è gratuito e riservato.',
+            phonetic: 'ley eh ahl see-KOO-roh kwee KWEHS-toh sehr-VEET-syoh eh grah-TWEE-toh'
+          },
+          PT: {
+            native: 'Você está seguro aqui; este serviço é gratuito e confidencial.',
+            phonetic: 'voh-SEH ehs-TAH seh-GOO-roo ah-KEE EHS-chee sehr-VEE-soo eh grah-TWEE-too'
+          },
+          JA: {
+            native: 'ここは安全です。このサービスは無料で秘密は厳守されます。',
+            phonetic: 'ko-ko wa an-zen de-su ko-no saa-bi-su wa mu-ryoo de hi-mi-tsu wa gen-shu sa-re-ma-su'
+          },
+          KO: {
+            native: '여기는 안전합니다. 이 서비스는 무료이며 비밀이 보장됩니다.',
+            phonetic: 'yeo-gi-neun an-jeon-ham-ni-da i seo-bi-seu-neun mu-ryo-i-myeo bi-mil-i bo-jang-doem-ni-da'
+          },
+          ZH: {
+            native: '您在这里很安全；这项服务是免费且保密的。',
+            phonetic: 'nín zài zhè-lǐ hěn ān-quán zhè xiàng fú-wù shì miǎn-fèi qiě bǎo-mì de'
+          },
+          AR: {
+            native: 'أنت في أمان هنا؛ هذه الخدمة مجانية وسرية.',
+            phonetic: 'an-ta fee a-MAAN hu-na HA-dhi-hi al-KHID-mah maj-ja-NEE-yah wa sir-REE-yah'
+          },
+          HI: {
+            native: 'आप यहाँ सुरक्षित हैं; यह सेवा निःशुल्क और गोपनीय है।',
+            phonetic: 'aap ya-HAAN su-rak-SHIT hain yah SE-vaa ni-SHULK aur gop-NEE-ya hai'
+          },
+          RU: {
+            native: 'Вы здесь в безопасности; эта услуга бесплатна и конфиденциальна.',
+            phonetic: 'vy zdyes v byez-a-PAS-nas-tee EH-ta oos-LOO-ga byes-PLAT-na ee kan-fee-dyen-tsee-AL-na'
+          },
+          UK: {
+            native: 'Ви тут у безпеці; ця послуга безкоштовна та конфіденційна.',
+            phonetic: 'vy toot oo bez-PE-tsi tsya POS-lu-ha bez-kosh-TOV-na ta kon-fi-den-TSIY-na'
+          },
+          NL: {
+            native: 'U bent hier veilig; deze dienst is gratis en vertrouwelijk.',
+            phonetic: 'uu bent heer VEY-likh DAY-zuh deenst is KHRAH-tis en ver-TROW-uh-likh'
+          },
+          HE: {
+            native: 'אתה בטוח כאן; השירות הזה הוא חינם ודיסקרטי.',
+            phonetic: 'a-TAH ba-TOO-ach kan ha-she-ROOT ha-ZEH hoo chi-NAM ve-dees-KRE-tee'
+          },
+          ASL: {
+            native: 'HERE [IX:YOU] SAFE SERVICE FREE CONFIDENTIAL',
+            phonetic: '[Palms-Down-Here] + [Point-Forward] + [Crossed-Wrists-Open] + [Alternating-Palms] + [F-Hands-Out] + [Secret-Hold]'
+          },
+          BRL: {
+            native: '⠽⠳⠀⠁⠗⠑⠀⠎⠁⠋⠑⠀⠓⠑⠗⠑⠂⠀⠹⠊⠎⠀⠎⠑⠗⠧⠊⠉⠑⠀⠊⠎⠀⠋⠗⠑⠑⠀⠯⠀⠉⠕⠝⠋⠊⠙⠑⠝⠞⠊⠁⠇⠲',
+            phonetic: 'you are safe here, this service is free and confidential (UEB Grade-2)'
           }
         }
       }
@@ -776,7 +952,7 @@ export const DETAILED_CEFR_CURRICULUM: CefrDetailedBand[] = [
         practiceByLang: {
           ES: {
             native: 'Usted está seguro aquí; este servicio es gratuito y confidencial.',
-            phonetic: 'oos-TEHD ehs-TAH seh-GOO-roh ah-KEE EHS-teh sehr-BEE-syoh ehs grah-TWEE-toh'
+            phonetic: 'oos-TEHD ehs-TAH seh-GOO-roh ah-KEE EHS-teh sehr-BEE-syoh ehs grah-TWEE-toh ee kohn-fee-dehn-SYAHL'
           }
         }
       },
@@ -2268,11 +2444,11 @@ const TIER_NATIVE_FRAMES_BY_LANG: Record<
       },
       secondaryFoodPantry: {
         native: 'Veuillez me dire si vous avez besoin d’aide à la distribution alimentaire ou à la cantine.',
-        phonetic: 'vuh-YEH muh DEER see voo za-VEH buh-ZWAHN dehd ah lah dees-tree-bü-SYOHN ah-lee-mahn-TEHR'
+        phonetic: 'vuh-YEH muh DEER see voo za-VEH buh-ZWAHN dehd ah lah dees-tree-bü-SYOHN ah-lee-mahn-TEHR oo ah lah kahn-TEEN'
       },
       secondaryAcademic: {
-        native: 'Dans cette situation, nous communiquons clairement et avec précision.',
-        phonetic: 'dahn seht see-tü-a-SYOHN noo koh-mü-nee-KOHN klehr-MAHN eh a-VEK preh-see-ZYOHN'
+        native: 'Dans cette situation, nous communiquons clairement et avec respect mutuel.',
+        phonetic: 'dahn seht see-tü-a-SYOHN noo koh-mü-nee-KOHN klehr-MAHN eh a-VEK rehs-PEH mü-TÜEHL'
       },
       tertiarySurvival: {
         native: 'Pourriez-vous répéter cela lentement, s’il vous plaît ? Merci pour votre patience.',
@@ -2280,7 +2456,7 @@ const TIER_NATIVE_FRAMES_BY_LANG: Record<
       },
       tertiaryAcademic: {
         native: 'Pourriez-vous partager votre point de vue afin que nous puissions nous coordonner efficacement ?',
-        phonetic: 'poo-ryeh-VOO par-ta-ZHEH voh-truh pwahn duh VU a-fahn kuh noo pwee-SYOHN noo koh-or-doh-NEH'
+        phonetic: 'poo-ryeh-VOO par-ta-ZHEH voh-truh pwahn duh VU a-fahn kuh noo pwee-SYOHN noo koh-or-doh-NEH eh-fee-kahs-MAHN'
       },
       distractorExit: {
         native: 'Excusez-moi, où se trouve la sortie de secours ?',
@@ -2396,7 +2572,7 @@ const TIER_NATIVE_FRAMES_BY_LANG: Record<
       },
       lexicon: [
         { wordEn: 'Assistance / Help', pos: 'Noun', native: 'Die Unterstützung / Hilfe', phonetic: 'dee oon-ter-SHTÜT-tsoong / HIL-fuh' },
-        { wordEn: 'Please', pos: 'Expression', native: 'Bitte sehr', phonetic: 'BI-tuh zehr' },
+        { wordEn: 'Please', pos: 'Expression', native: 'Bitte', phonetic: 'BI-tuh' },
         { wordEn: 'Could you repeat', pos: 'Verb', native: 'Könnten Sie wiederholen', phonetic: 'KURN-ten zee vee-der-HOH-len' },
         { wordEn: 'Slowly', pos: 'Adverb', native: 'Langsam', phonetic: 'LAHNG-zahm' },
         { wordEn: 'Patience', pos: 'Noun', native: 'Die Geduld', phonetic: 'dee guh-DOOLT' },
@@ -3028,8 +3204,8 @@ const TIER_NATIVE_FRAMES_BY_LANG: Record<
       },
       primaryFallbackByBand: {
         UL1: {
-          native: 'Hallo, ik heet Pieter, ik kom uit Amsterdam en ik werk als docent.',
-          phonetic: 'HAH-loh ik hayt PEE-ter ik kom oyt ahm-ster-DAHM en ik verk ahls doh-SENT'
+          native: 'Heeft u voedselallergieën of dieetwensen waarmee wij rekening moeten houden?',
+          phonetic: 'hayft uu VOOT-sel-ah-ler-khee-en of dee-AYT-ven-sen vaar-may vey RAY-kuh-ning MOO-ten HOW-den'
         },
         UL2: {
           native: 'Kunt u mij alstublieft wijzen waar het dichtstbijzijnde station is?',
@@ -3102,8 +3278,8 @@ const TIER_NATIVE_FRAMES_BY_LANG: Record<
       },
       primaryFallbackByBand: {
         UL1: {
-          native: 'שלום, שמי דוד, אני מירושלים ואני עובד כמורה.',
-          phonetic: 'sha-LOM shmee da-VEED a-NEE mi-ye-roo-sha-LA-yim ve-a-NEE o-VED ke-mo-RE'
+          native: 'האם יש לך אלרגיות למזון או מגבלות תזונתיות שעלינו לדעת עליהן?',
+          phonetic: 'ha-IM yesh le-CHA a-LER-gee-yot le-ma-ZON o mig-ba-LOT tzu-na-tee-YOT she-a-LEY-noo la-DA-at'
         },
         UL2: {
           native: 'תוכל לכוון אותי בבקשה לתחנת הרכבת הקרובה?',
@@ -3176,8 +3352,8 @@ const TIER_NATIVE_FRAMES_BY_LANG: Record<
       },
       primaryFallbackByBand: {
         UL1: {
-          native: 'Вітаю, мене звати Олена, я з Києва і працюю вчителькою.',
-          phonetic: 'vi-TA-yu me-NE ZVA-ty o-LE-na ya z KY-ye-va i pra-TSYU-yu vchy-TEL-ko-yu'
+          native: 'Чи є у вас харчова алергія або дієтичні обмеження?',
+          phonetic: 'chy ye u vas khar-CHO-va a-ler-HI-ya a-BO di-ye-TYCH-ni ob-ME-zhen-nya'
         },
         UL2: {
           native: 'Підкажіть, будь ласка, як пройти до найближчої станції?',
@@ -3217,6 +3393,154 @@ const TIER_NATIVE_FRAMES_BY_LANG: Record<
         { wordEn: 'We need', pos: 'Verb', native: 'Нам потрібно', phonetic: 'nam po-TRIB-no' }
       ]
     }
+  },
+  ASL: {
+    default: {
+      secondarySurvival: {
+        native: 'PLEASE INFORM [IX:ME] IF [IX:YOU] NEED HELP NOW HERE',
+        phonetic: '[Chest-Circle] + [Head-Open] + [Point-Self] + [Hook-Need] + [Both-Hands-Help] + [Palms-Here]'
+      },
+      secondaryFoodPantry: {
+        native: 'PLEASE TELL [IX:ME] IF [IX:YOU] NEED HELP FOOD PANTRY LINE',
+        phonetic: '[Chest-Circle] + [Chin-Out] + [Point-Self] + [Hook-Need] + [Food-Mouth] + [Line-Row]'
+      },
+      secondaryAcademic: {
+        native: 'NOW SITUATION [IX:WE] COMMUNICATE CLEAR BOTH RESPECT',
+        phonetic: '[Palms-Now] + [Two-Hands-Back-Forth] + [Spread-Clear] + [R-Forehead-Down]'
+      },
+      tertiarySurvival: {
+        native: 'PLEASE REPEAT AGAIN SLOWLY [IX:ME] THANK-YOU PATIENT',
+        phonetic: '[Chest-Circle] + [Bent-B-Palm] + [Slow-Slide] + [Chin-Out] + [Thumb-Chin-Down]'
+      },
+      tertiaryAcademic: {
+        native: 'PLEASE SHARE [IX:YOU] IDEA SO [IX:WE] WORK-TOGETHER',
+        phonetic: '[Divide-Hand] + [I-Forehead] + [Two-Thumbs-Together]'
+      },
+      welcomeTurn: {
+        native: 'WELCOME [IX:ME] HOW CAN HELP [IX:YOU] TODAY',
+        phonetic: '[Sweep-Inward] + [Knuckles-Turn] + [S-Fists-Down] + [Help-Up] + [Palms-Today]'
+      },
+      distractorExit: {
+        native: 'EXCUSE-ME WHERE EMERGENCY EXIT DOOR',
+        phonetic: '[Brush-Palm] + [Index-Wag] + [E-Shake] + [Out-Door]'
+      },
+      primaryFallbackByBand: {
+        UL1: {
+          native: '[IX:YOU] HAVE FOOD ALLERGY OR DIET LIMIT QUESTION',
+          phonetic: '[Point-Forward] + [Bent-Chest] + [Food] + [Nose-Pull-Apart]'
+        },
+        UL2: {
+          native: 'PLEASE SHOW [IX:ME] WHERE TRAIN BUS STATION NEAR',
+          phonetic: '[Index-Palm] + [Where] + [Track-Rub] + [Near]'
+        },
+        A1: {
+          native: 'HELLO [IX:ME] NAME C-A-R-L-O-S WORK TEACHER',
+          phonetic: '[Wave] + [Point-Self] + [N-Tap] + C-A-R-L-O-S + [Teach-Agent]'
+        },
+        A2: {
+          native: 'WALK STRAIGHT TWO BLOCK THEN TURN LEFT',
+          phonetic: '[Flat-Walk] + [Ahead] + [V-Turn-Left]'
+        },
+        B1: {
+          native: '[IX:ME] UNDERSTAND [IX:YOU] IDEA HOPE FIND FAIR PLAN',
+          phonetic: '[Flick-Forehead] + [Hope-Wave] + [Find-Pinch]'
+        },
+        B2: {
+          native: 'IF PLAN CHANGE EARLY THEN FINISH GOAL ON-TIME',
+          phonetic: '[I-Cheek] + [Switch-Hands] + [Middle-Finger-Shoulder] + [Finish-Flip]'
+        },
+        C1: {
+          native: 'POLICY RULE REQUIRE FORMAL REVIEW BEFORE COURT ACTION',
+          phonetic: '[R-Thumb-Forehead] + [Rule-Palm] + [Before-Hand]'
+        },
+        C2: {
+          native: 'AGREEMENT KEEP LOCAL CONTROL WITH MUTUAL RESPECT',
+          phonetic: '[Think-Both-Hands] + [Hold-S] + [Mutual-Share]'
+        }
+      },
+      lexicon: [
+        { wordEn: 'Assistance / Help', pos: 'Noun', native: 'HELP [BOTH-HANDS-UP]', phonetic: 'help ([A-Fist-On-Open-Palm-Lift])' },
+        { wordEn: 'Please', pos: 'Expression', native: 'PLEASE [CHEST-CIRCLE]', phonetic: 'please ([Flat-Palm-Circular-Chest])' },
+        { wordEn: 'Could you repeat', pos: 'Verb', native: 'REPEAT AGAIN [BENT-PALM]', phonetic: 'repeat ([Bent-Hand-Into-Palm])' },
+        { wordEn: 'Slowly', pos: 'Adverb', native: 'SLOW [HAND-UP-ARM]', phonetic: 'slow ([Glide-Hand-Up-Forearm])' },
+        { wordEn: 'Patience', pos: 'Noun', native: 'PATIENT [THUMB-CHIN-DOWN]', phonetic: 'patient ([A-Thumb-Slide-Down-Chin])' },
+        { wordEn: 'We need', pos: 'Verb', native: '[IX:WE] NEED [X-HAND-DOWN]', phonetic: 'we need ([Bent-X-Finger-Bend])' }
+      ]
+    }
+  },
+  BRL: {
+    default: {
+      secondarySurvival: {
+        native: '⠏⠇⠑⠁⠎⠑⠀⠞⠑⠇⠇⠀⠍⠑⠀⠊⠋⠀⠽⠳⠀⠝⠑⠑⠙⠀⠊⠍⠍⠑⠙⠊⠁⠞⠑⠀⠓⠑⠇⠏⠀⠓⠑⠗⠑⠲',
+        phonetic: 'please tell me if you need immediate help here (UEB Grade-2)'
+      },
+      secondaryFoodPantry: {
+        native: '⠏⠇⠑⠁⠎⠑⠀⠇⠑⠞⠀⠍⠑⠀⠅⠝⠕⠺⠀⠊⠋⠀⠽⠳⠀⠝⠑⠑⠙⠀⠓⠑⠇⠏⠀⠁⠞⠀⠮⠀⠋⠕⠕⠙⠀⠏⠁⠝⠞⠗⠽⠲',
+        phonetic: 'please let me know if you need help at the food pantry (UEB Grade-2)'
+      },
+      secondaryAcademic: {
+        native: '⠊⠝⠀⠹⠊⠎⠀⠎⠊⠞⠥⠁⠞⠊⠕⠝⠂⠀⠺⠑⠀⠎⠏⠑⠁⠅⠀⠉⠇⠑⠁⠗⠇⠽⠀⠯⠀⠾⠀⠗⠑⠎⠏⠑⠉⠞⠲',
+        phonetic: 'in this situation, we speak clearly and with respect (UEB Grade-2)'
+      },
+      tertiarySurvival: {
+        native: '⠉⠳⠇⠙⠀⠽⠳⠀⠗⠑⠏⠑⠁⠞⠀⠹⠁⠞⠀⠎⠇⠕⠺⠇⠽⠂⠀⠏⠇⠑⠁⠎⠑⠦⠀⠹⠁⠝⠅⠀⠽⠳⠀⠿⠀⠽⠳⠗⠀⠓⠑⠇⠏⠲',
+        phonetic: 'could you repeat that slowly, please? thank you for your help (UEB Grade-2)'
+      },
+      tertiaryAcademic: {
+        native: '⠉⠳⠇⠙⠀⠽⠳⠀⠩⠁⠗⠑⠀⠽⠳⠗⠀⠧⠊⠑⠺⠀⠎⠕⠀⠺⠑⠀⠉⠁⠝⠀⠉⠕⠕⠗⠙⠊⠝⠁⠞⠑⠀⠞⠕⠛⠑⠹⠑⠗⠦',
+        phonetic: 'could you share your view so we can coordinate together? (UEB Grade-2)'
+      },
+      welcomeTurn: {
+        native: '⠺⠑⠇⠉⠕⠍⠑⠖⠀⠓⠕⠺⠀⠉⠁⠝⠀⠊⠀⠓⠑⠇⠏⠀⠽⠳⠀⠞⠕⠙⠁⠽⠦',
+        phonetic: 'welcome! how can i help you today? (UEB Grade-2)'
+      },
+      distractorExit: {
+        native: '⠑⠭⠉⠥⠎⠑⠀⠍⠑⠂⠀⠺⠓⠑⠗⠑⠀⠊⠎⠀⠮⠀⠑⠍⠑⠗⠛⠑⠝⠉⠽⠀⠑⠭⠊⠞⠦',
+        phonetic: 'excuse me, where is the emergency exit? (UEB Grade-2)'
+      },
+      primaryFallbackByBand: {
+        UL1: {
+          native: '⠙⠕⠀⠽⠳⠀⠓⠁⠧⠑⠀⠋⠕⠕⠙⠀⠁⠇⠇⠑⠗⠛⠊⠑⠎⠦',
+          phonetic: 'do you have food allergies? (UEB Grade-2)'
+        },
+        UL2: {
+          native: '⠉⠳⠇⠙⠀⠽⠳⠀⠩⠕⠺⠀⠍⠑⠀⠮⠀⠝⠑⠁⠗⠑⠌⠀⠌⠁⠰⠝⠦',
+          phonetic: 'could you show me the nearest station? (UEB Grade-2)'
+        },
+        A1: {
+          native: '⠓⠑⠇⠇⠕⠂⠀⠍⠽⠀⠝⠁⠍⠑⠀⠊⠎⠀⠉⠁⠗⠇⠕⠎⠂⠀⠊⠀⠺⠕⠗⠅⠀⠁⠎⠀⠁⠀⠞⠑⠁⠡⠑⠗⠲',
+          phonetic: 'hello, my name is carlos, i work as a teacher (UEB Grade-2)'
+        },
+        A2: {
+          native: '⠺⠁⠇⠅⠀⠞⠺⠕⠀⠃⠇⠕⠉⠅⠎⠂⠀⠹⠑⠝⠀⠞⠥⠗⠝⠀⠇⠑⠋⠞⠲',
+          phonetic: 'walk two blocks, then turn left (UEB Grade-2)'
+        },
+        B1: {
+          native: '⠊⠀⠓⠕⠏⠑⠀⠺⠑⠀⠋⠊⠝⠙⠀⠁⠀⠋⠁⠊⠗⠀⠁⠝⠎⠺⠑⠗⠲',
+          phonetic: 'i hope we find a fair answer (UEB Grade-2)'
+        },
+        B2: {
+          native: '⠊⠋⠀⠺⠑⠀⠌⠁⠗⠞⠀⠑⠁⠗⠇⠽⠂⠀⠺⠑⠀⠋⠊⠝⠊⠩⠀⠕⠝⠀⠞⠊⠍⠑⠲',
+          phonetic: 'if we start early, we finish on time (UEB Grade-2)'
+        },
+        C1: {
+          native: '⠮⠀⠏⠕⠇⠊⠉⠽⠀⠗⠑⠟⠥⠊⠗⠑⠎⠀⠿⠍⠁⠇⠀⠗⠑⠧⠊⠑⠺⠀⠋⠊⠗⠌⠲',
+          phonetic: 'the policy requires formal review first (UEB Grade-2)'
+        },
+        C2: {
+          native: '⠹⠊⠎⠀⠁⠛⠗⠑⠑⠍⠑⠝⠞⠀⠃⠁⠇⠁⠝⠉⠑⠎⠀⠩⠁⠗⠑⠙⠀⠛⠕⠁⠇⠎⠲',
+          phonetic: 'this agreement balances shared goals (UEB Grade-2)'
+        }
+      },
+      lexicon: [
+        { wordEn: 'Assistance / Help', pos: 'Noun', native: '⠓⠑⠇⠏', phonetic: 'help (dots 125-15-123-1234)' },
+        { wordEn: 'Please', pos: 'Expression', native: '⠏⠇⠑⠁⠎⠑', phonetic: 'please (dots 1234-123-15-1-234-15)' },
+        { wordEn: 'Could you repeat', pos: 'Verb', native: '⠗⠑⠏⠑⠁⠞', phonetic: 'repeat (dots 1235-15-1234-15-1-2345)' },
+        { wordEn: 'Slowly', pos: 'Adverb', native: '⠎⠇⠕⠺⠇⠽', phonetic: 'slowly (dots 234-123-135-2456-123-13456)' },
+        { wordEn: 'Patience', pos: 'Noun', native: '⠏⠁⠞⠊⠑⠝⠉⠑', phonetic: 'patience (UEB tactile reading)' },
+        { wordEn: 'We need', pos: 'Verb', native: '⠺⠑⠀⠝⠑⠑⠙', phonetic: 'we need (UEB Grade-2 cells)' }
+      ]
+    }
   }
 };
 
@@ -3227,6 +3551,13 @@ const TIER_NATIVE_FRAMES_BY_LANG: Record<
 export function hasEnglishLeakageInTranslation(text: string, langCode: string): boolean {
   const upperLang = (langCode || 'ES').toUpperCase();
   if (upperLang === 'EN') return false;
+  if (upperLang === 'BRL') {
+    return !/[\u2800-\u28FF]/.test(text || '');
+  }
+  if (upperLang === 'ASL') {
+    const trimmed = (text || '').trim();
+    return !trimmed || !/\b[A-Z]{2,}\b/.test(trimmed) || /\byou are safe here\b/i.test(trimmed) || /\bhello, my name is\b/i.test(trimmed);
+  }
   const lower = (text || '').toLowerCase();
   // Common leaked English tokens that never belong in non-English target sentences
   const leakedPatterns = [
@@ -3311,7 +3642,10 @@ export function resolveLocalizedCurriculumPhrase(
   if (lowerEn.includes('pantry') || lowerEn.includes('meal line')) {
     return bank.secondaryFoodPantry;
   }
-  if (lowerEn.includes('please let me know if you need assistance')) {
+  if (
+    lowerEn.includes('please let me know if you need assistance') ||
+    lowerEn.includes('please let me know if you need immediate assistance')
+  ) {
     return bank.secondarySurvival;
   }
   if (lowerEn.includes('in this situation, we communicate clearly')) {
@@ -3382,9 +3716,9 @@ export function resolveElaboratedSubLevel(
     sub.id
   );
 
-  // Additional contextual frames for this specific sub-level (purely translated in all 12 languages)
+  // Additional contextual frames for this specific sub-level (purely translated in all 17 languages)
   const isFoodPantryUnit =
-    sub.id === 'ul1-1' || cleanTitle.toLowerCase().includes('pantry');
+    sub.id === 'ul1-2' || cleanTitle.toLowerCase().includes('pantry');
 
   const secondaryEn =
     sub.additionalFramesEn?.[0] ||

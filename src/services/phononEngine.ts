@@ -1,4 +1,8 @@
 import {
+  ALL_VERIFIED_HUMAN_OS_VOICE_TOKENS,
+  BLOCKED_NOVELTY_VOICE_TOKENS
+} from '../data/languageModelSupportMap';
+import {
   generatePhoneticGuide,
   LANGUAGES,
   PhoneticBreakdown,
@@ -73,7 +77,7 @@ export const STUDIO_VOICE_PERSONAS: StudioPersonaMeta[] = [
     pitchOffset: 0.94,
     rateOffset: 0.93,
     baseFundamentalHz: 118,
-    preferredVoiceKeywords: ['alex', 'diego', 'jorge', 'maged', 'tarik', 'male', 'premium'],
+    preferredVoiceKeywords: ['alex', 'diego', 'jorge', 'majed', 'tarik', 'male', 'premium'],
     profile: 'binaural_spatial'
   }
 ];
@@ -86,35 +90,7 @@ export const STUDIO_VOICE_PERSONA_MAP: Record<StudioPersonaId, StudioPersonaMeta
 };
 
 // Strictly block macOS/browser robotic novelty voices (like "Eddy", "Flo", "Rocko", "Reed", "Grandpa", "Zarvox")
-const BANNED_NOVELTY_VOICES = [
-  'eddy',
-  'flo',
-  'grandpa',
-  'grandma',
-  'reed',
-  'rocko',
-  'sandy',
-  'shelley',
-  'zarvox',
-  'bells',
-  'trinoids',
-  'albert',
-  'wobble',
-  'jester',
-  'organ',
-  'cellos',
-  'bubbles',
-  'boing',
-  'bad news',
-  'good news',
-  'bahh',
-  'whisper',
-  'superstar',
-  'fred',
-  'ralph',
-  'kathy',
-  'junior'
-];
+const BANNED_NOVELTY_VOICES = BLOCKED_NOVELTY_VOICE_TOKENS;
 
 export interface PhononProsodyClause {
   text: string;
@@ -371,25 +347,12 @@ class PhononSpeechSynthesizer {
         score += 28;
       }
 
-      // Authentic human system voice names
+      // Authentic human system voice names (normalized for accents like Mónica / Amélie)
+      const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       if (
-        name.includes('paulina') ||
-        name.includes('mónica') ||
-        name.includes('monica') ||
-        name.includes('luciana') ||
-        name.includes('jorge') ||
-        name.includes('samantha') ||
-        name.includes('ava') ||
-        name.includes('daniel') ||
-        name.includes('thomas') ||
-        name.includes('amélie') ||
-        name.includes('amelie') ||
-        name.includes('milena') ||
-        name.includes('tingting') ||
-        name.includes('yuna') ||
-        name.includes('carmit') ||
-        name.includes('lesya') ||
-        name.includes('maged')
+        ALL_VERIFIED_HUMAN_OS_VOICE_TOKENS.some(
+          (tok) => name.includes(tok) || normalized.includes(tok)
+        )
       ) {
         score += 35;
       }

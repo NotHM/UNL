@@ -144,7 +144,9 @@ export const AutomatedTestDrawer: React.FC<AutomatedTestDrawerProps> = ({
       onProgress: (label) => setActiveStepLabel(label)
     });
     setKokoroTest1Report(report);
-    if (typeof fetch === 'function' && report.sampleArtifacts.length > 0) {
+    const isStaticPages =
+      typeof window !== 'undefined' && (window.location.hostname || '').endsWith('.github.io');
+    if (typeof fetch === 'function' && !isStaticPages && report.sampleArtifacts.length > 0) {
       fetch('/api/tts/precache/kokoro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -178,7 +180,9 @@ export const AutomatedTestDrawer: React.FC<AutomatedTestDrawerProps> = ({
       onProgress: (label) => setActiveStepLabel(label)
     });
     setKokoroTest2Report(report);
-    if (typeof fetch === 'function' && report.sampleArtifacts.length > 0) {
+    const isStaticPages =
+      typeof window !== 'undefined' && (window.location.hostname || '').endsWith('.github.io');
+    if (typeof fetch === 'function' && !isStaticPages && report.sampleArtifacts.length > 0) {
       fetch('/api/tts/precache/kokoro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

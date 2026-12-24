@@ -1,4 +1,5 @@
-import { LANGUAGES, unlSpeechEngine } from '../data/unlEngine';
+import { LANGUAGES } from '../data/unlEngine';
+import { voiceAndAgentProviderService } from './voiceAndAgentProviderService';
 
 export interface AcousticTelemetry {
   rmsDb: number;
@@ -429,8 +430,10 @@ export class LiveAudioRecorderSession {
       Math.min(99, Math.round(voiceActivityRatio * 100))
     );
 
-    // Send audioBase64 + interim transcript to server POST /api/stt/transcribe
-    try {
+    // Send audioBase64 + interim transcript to server POST /api/stt/transcribe (skip on static GitHub Pages)
+    const isStaticPages =
+      typeof window !== 'undefined' && (window.location.hostname || '').endsWith('.github.io');
+    if (!isStaticPages) try {
       const response = await fetch('/api/stt/transcribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -505,12 +508,12 @@ export function playRecordedUserAudio(
       const audio = new Audio(audioUrl);
       audio.volume = 1.0;
       audio.play().catch(() => {
-        unlSpeechEngine.speakPhrase(fallbackText, langCode, { slowMode: false });
+        void voiceAndAgentProviderService.speakNatural(fallbackText, langCode, { speed: 1.0 });
       });
       return;
     } catch (_) {
       // Fallback below
     }
   }
-  unlSpeechEngine.speakPhrase(fallbackText, langCode, { slowMode: false });
+  void voiceAndAgentProviderService.speakNatural(fallbackText, langCode, { speed: 1.0 });
 }

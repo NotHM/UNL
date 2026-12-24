@@ -2,7 +2,10 @@ node_modules/
 build/
 dist/
 coverage/
+.cache/
+.aistudio/
 .DS_Store
 *.log
+*.tsbuildinfo
 .env*
 !.env.example

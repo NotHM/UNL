@@ -32,10 +32,24 @@ export function persistKokoroReportToDisk(report: KokoroAutomatedPreCacheReport)
     fs.mkdirSync(langDir, { recursive: true });
     const fileName = `${slugifyFilePart(artifact.lessonId)}__${slugifyFilePart(artifact.unitId)}__${artifact.voiceId}__${slugifyFilePart(artifact.text)}.json`;
     const fullPath = path.join(langDir, fileName);
+
+    // Never overwrite real recorded/synthesized speech flat-files with synthetic unit-test tone fixtures
+    if (fs.existsSync(fullPath)) {
+      try {
+        const existing = JSON.parse(fs.readFileSync(fullPath, 'utf8')) as {
+          syntheticTestFixture?: boolean;
+        };
+        if (existing && existing.syntheticTestFixture === false) {
+          writtenPaths.push(fullPath);
+          continue;
+        }
+      } catch (_) {}
+    }
+
     const serverEntry = {
       cacheKey: artifact.cacheKey,
       provider: artifact.providerId,
-      model: 'kokoro-82m-onnx-v1.0',
+      model: artifact.usedLiveKokoroDaemon ? 'kokoro-82m-local-http' : 'kokoro-82m-onnx-v1.0',
       voiceName: artifact.voiceId,
       mimeType: artifact.mimeType,
       audioBase64: artifact.audioBase64,
@@ -44,6 +58,7 @@ export function persistKokoroReportToDisk(report: KokoroAutomatedPreCacheReport)
       lessonId: artifact.lessonId,
       unitId: artifact.unitId,
       flatFilePath: fullPath,
+      syntheticTestFixture: artifact.usedLiveKokoroDaemon === false,
       createdAt: Date.now(),
       hitCount: 1
     };

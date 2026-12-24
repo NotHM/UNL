@@ -1258,7 +1258,7 @@ export default function App() {
                                 activeCountry.langCode,
                                 frame.nativeByLang,
                                 bandCefr,
-                                fIdx === 0 ? mappedSubId : undefined
+                                undefined
                               );
                               return (
                                 <PhoneticChunkPlayer

@@ -33,6 +33,7 @@ import {
   hasEnglishLeakageInTranslation,
   resolveElaboratedSubLevel
 } from '../src/data/cefrCurriculumData';
+import { synthesizeAndCacheLocalTts } from '../src/services/serverLocalTtsEngine';
 import { getFullDictionaryForCountry } from '../src/data/dictionaryData';
 import { GLOBAL_PULSE_COUNTRIES } from '../src/data/globalPulseData';
 
@@ -252,35 +253,50 @@ export async function runPreGenerateVoiceFlatFiles(targetLangFilter?: string): P
     const langDir = path.join(baseDir, lang);
     fs.mkdirSync(langDir, { recursive: true });
 
-    // Pre-generate UL1 and A1 sub-level core phrases for instant zero-token beta playback
+    // Pre-generate UL1 and A1 sub-level core phrases via local speech synthesis
     const bandsToSeed = DETAILED_CEFR_CURRICULUM.slice(0, 2);
     for (const band of bandsToSeed) {
       for (const sub of band.subDomains.slice(0, 3)) {
         const viewData = resolveElaboratedSubLevel(sub, band, lang);
-        viewData.fieldFrames.forEach((frame, idx) => {
+        for (let idx = 0; idx < viewData.fieldFrames.length; idx++) {
+          const frame = viewData.fieldFrames[idx];
           const unitId = `phrase_${idx + 1}`;
-          const slug = slugifyPhrase(frame.native);
-          const fileName = `${sub.id}__${unitId}__${slug}.json`;
-          const filePath = path.join(langDir, fileName);
-
-          if (!fs.existsSync(filePath)) {
-            const audioBase64 = generateDeterministicWavBase64(frame.native, lang);
-            const record = {
-              cacheKey: `gemini-tts::${lang}::elena::${frame.native.toLowerCase()}`,
-              audioBase64,
-              mimeType: 'audio/wav',
-              providerId: 'gemini-tts',
-              model: 'pregen-studio-voice-v1',
-              langCode: lang,
+          try {
+            await synthesizeAndCacheLocalTts({
               text: frame.native,
+              langCode: lang,
+              provider: 'kokoro-tts',
               lessonId: sub.id,
               unitId,
-              updatedAt: Date.now()
-            };
-            fs.writeFileSync(filePath, JSON.stringify(record, null, 2), 'utf-8');
+              cacheRootDir: baseDir
+            });
+            filesWritten += 1;
+          } catch (_) {
+            const slug = slugifyPhrase(frame.native);
+            const fileName = `${sub.id}__${unitId}__${slug}.json`;
+            const filePath = path.join(langDir, fileName);
+            if (!fs.existsSync(filePath)) {
+              const audioBase64 = generateDeterministicWavBase64(frame.native, lang);
+              const record = {
+                cacheKey: `kokoro-tts::${lang}::elena::${frame.native.toLowerCase()}`,
+                audioBase64,
+                mimeType: 'audio/wav',
+                provider: 'kokoro-tts',
+                model: 'pregen-studio-voice-v1',
+                voiceName: 'fallback-tone',
+                langCode: lang,
+                normalizedText: frame.native.toLowerCase(),
+                lessonId: sub.id,
+                unitId,
+                syntheticTestFixture: true,
+                createdAt: Date.now(),
+                hitCount: 0
+              };
+              fs.writeFileSync(filePath, JSON.stringify(record, null, 2), 'utf-8');
+            }
+            filesWritten += 1;
           }
-          filesWritten += 1;
-        });
+        }
       }
     }
   }
