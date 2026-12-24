@@ -5,7 +5,8 @@ import {
   LANGUAGE_MODEL_SUPPORT_MAP,
   sanitizeTextForSpokenTts
 } from '../data/languageModelSupportMap';
-import { LANGUAGES } from '../data/unlEngine';
+import { LANGUAGES, unlSpeechEngine } from '../data/unlEngine';
+import { staticAudioPackService, stripPunctuationTtsKey } from './staticAudioPackService';
 import { translateWithFullAccuracy } from './translationEngine';
 
 export type PlaybackSpeedOption = 0.25 | 0.5 | 0.75 | 1.0;
@@ -279,6 +280,7 @@ export function buildCanonicalTtsCacheKey(
 class VoiceAndAgentProviderService {
   private state: ProviderManagerState;
   private audioCache: Map<string, string> = new Map();
+  private staticVoiceLabelCache: Map<string, string> = new Map();
   private inFlightTtsRequests: Map<
     string,
     Promise<{ dataUri: string; serverCached: boolean; voiceName?: string } | null>
@@ -416,6 +418,7 @@ class VoiceAndAgentProviderService {
 
   public async clearAudioCache(): Promise<void> {
     this.audioCache.clear();
+    this.staticVoiceLabelCache.clear();
     this.inFlightTtsRequests.clear();
     this.cacheStats = {
       memoryEntries: 0,
@@ -671,7 +674,7 @@ class VoiceAndAgentProviderService {
         const latencyMs = Math.max(1, Date.now() - startTime);
         const message =
           category === 'voice'
-            ? 'Static GitHub Pages demo mode: browser OS neural speech engine is active.'
+            ? 'Static GitHub Pages demo mode: embedded 17-language Neural Studio audio packs + OS neural speech engine active.'
             : 'Static GitHub Pages demo mode: deterministic in-browser linguistic agent is active.';
         if (category === 'voice') {
           this.updateVoiceProviderConfig(providerId as VoiceProviderId, {
@@ -771,6 +774,143 @@ class VoiceAndAgentProviderService {
 
     // Build local-first provider cascade starting with providerOverride or activeVoiceProvider
     const staticDemo = isStaticHostedDemo();
+    const effectiveSelectedProvider = options?.providerOverride || this.state.activeVoiceProvider;
+    const isExplicitCloudApiProvider =
+      (effectiveSelectedProvider === 'elevenlabs' ||
+        effectiveSelectedProvider === 'openai-tts' ||
+        effectiveSelectedProvider === 'gemini-tts') &&
+      Boolean(this.state.voiceProviders[effectiveSelectedProvider]?.apiKey?.trim());
+    const shouldTryStaticPack =
+      options?.providerOverride !== 'browser-neural' && !isExplicitCloudApiProvider;
+
+    if (shouldTryStaticPack) {
+      // Check Memory & IndexedDB caches before fetching embedded static packs or local daemons
+      if (effectiveSelectedProvider !== 'browser-neural') {
+        const primaryCfg = this.state.voiceProviders[effectiveSelectedProvider];
+        const primaryLangSupport = LANGUAGE_MODEL_SUPPORT_MAP[spokenLangCode];
+        const primaryVoiceId =
+          options?.voiceId ||
+          (effectiveSelectedProvider === 'kokoro-tts' &&
+          primaryLangSupport?.kokoro82m.supported &&
+          primaryLangSupport.kokoro82m.defaultVoice
+            ? primaryLangSupport.kokoro82m.defaultVoice
+            : effectiveSelectedProvider === 'kokoro-tts' && options?.personaId
+              ? options.personaId
+              : primaryCfg?.voiceId || personaId);
+        const primaryCacheKey = buildCanonicalTtsCacheKey(
+          effectiveSelectedProvider,
+          spokenLangCode,
+          primaryVoiceId,
+          cleanText
+        );
+
+        const primaryMemoryUri = this.audioCache.get(primaryCacheKey);
+        if (primaryMemoryUri) {
+          this.recordCacheHitSaving(cleanText, 'memory');
+          const played = await this.playAudioDataUriWithPreservedPitch(
+            primaryMemoryUri,
+            speed,
+            () => options?.onStart?.(`${primaryCfg.name} (${speed}× · Cached)`),
+            options?.onEnd
+          );
+          if (played) {
+            return { providerUsed: effectiveSelectedProvider, speedUsed: speed, cachedHit: true };
+          }
+        }
+
+        const primaryIdbUri = await this.readFromIndexedDb(primaryCacheKey);
+        if (primaryIdbUri) {
+          this.audioCache.set(primaryCacheKey, primaryIdbUri);
+          this.recordCacheHitSaving(cleanText, 'idb');
+          const played = await this.playAudioDataUriWithPreservedPitch(
+            primaryIdbUri,
+            speed,
+            () => options?.onStart?.(`${primaryCfg.name} (${speed}× · IDB Cached)`),
+            options?.onEnd
+          );
+          if (played) {
+            return { providerUsed: effectiveSelectedProvider, speedUsed: speed, cachedHit: true };
+          }
+        }
+      }
+
+      const staticPackLangKey = (langCode || spokenLangCode || 'EN').toUpperCase();
+      const staticCanonicalText = stripPunctuationTtsKey(cleanText) || cleanText;
+      const staticPackCacheKey = buildCanonicalTtsCacheKey(
+        'kokoro-tts',
+        staticPackLangKey,
+        'static-neural-pack',
+        staticCanonicalText
+      );
+
+      const staticMemoryUri = this.audioCache.get(staticPackCacheKey);
+      if (staticMemoryUri) {
+        this.recordCacheHitSaving(cleanText, 'memory');
+        const cachedVoice = this.staticVoiceLabelCache.get(staticPackCacheKey);
+        const played = await this.playAudioDataUriWithPreservedPitch(
+          staticMemoryUri,
+          speed,
+          () =>
+            options?.onStart?.(
+              cachedVoice
+                ? `Neural Studio (${cachedVoice} · ${speed}× · Cached)`
+                : `Neural Studio (${speed}× · Cached)`
+            ),
+          options?.onEnd
+        );
+        if (played) {
+          return { providerUsed: 'kokoro-tts', speedUsed: speed, cachedHit: true };
+        }
+      }
+
+      const staticIdbUri = await this.readFromIndexedDb(staticPackCacheKey);
+      if (staticIdbUri) {
+        this.audioCache.set(staticPackCacheKey, staticIdbUri);
+        this.recordCacheHitSaving(cleanText, 'idb');
+        const played = await this.playAudioDataUriWithPreservedPitch(
+          staticIdbUri,
+          speed,
+          () => options?.onStart?.(`Neural Studio (${speed}× · IDB Cached)`),
+          options?.onEnd
+        );
+        if (played) {
+          return { providerUsed: 'kokoro-tts', speedUsed: speed, cachedHit: true };
+        }
+      }
+
+      // Embedded 17-Language Static Neural Studio Packs (runs on BOTH GitHub Pages & localhost)
+      const hit = await staticAudioPackService.resolveStaticAudioClip(
+        cleanText,
+        langCode,
+        spokenLangCode
+      );
+      if (hit?.dataUri) {
+        this.audioCache.set(staticPackCacheKey, hit.dataUri);
+        this.staticVoiceLabelCache.set(staticPackCacheKey, hit.voice);
+        void this.writeToIndexedDb({
+          cacheKey: staticPackCacheKey,
+          dataUri: hit.dataUri,
+          providerId: 'kokoro-tts',
+          langCode: hit.lang || spokenLangCode,
+          text: normalizeCanonicalTtsText(cleanText),
+          updatedAt: Date.now()
+        });
+        this.recordCacheHitSaving(cleanText, 'server');
+        const played = await this.playAudioDataUriWithPreservedPitch(
+          hit.dataUri,
+          speed,
+          () =>
+            options?.onStart?.(
+              `Neural Studio (${hit.voice} · ${speed}×${hit.stitched ? ' · Stitched' : ''})`
+            ),
+          options?.onEnd
+        );
+        if (played) {
+          return { providerUsed: 'kokoro-tts', speedUsed: speed, cachedHit: true };
+        }
+      }
+    }
+
     const initialProvider =
       options?.providerOverride ||
       (staticDemo &&
@@ -1394,3 +1534,6 @@ class VoiceAndAgentProviderService {
 }
 
 export const voiceAndAgentProviderService = new VoiceAndAgentProviderService();
+unlSpeechEngine.registerNaturalSpeechDelegate((text, langCode, opts) =>
+  voiceAndAgentProviderService.speakNatural(text, langCode, opts)
+);

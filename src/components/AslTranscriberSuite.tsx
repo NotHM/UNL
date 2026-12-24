@@ -75,7 +75,7 @@ export const AslTranscriberSuite: React.FC<AslTranscriberSuiteProps> = ({
           if (loopPlayback) {
             const firstChar = normalizedChars[0];
             if (speakOnStep && firstChar && firstChar !== ' ') {
-              phononSpeechEngine.speakPhrase(firstChar, 'EN', {
+              phononSpeechEngine.speakPhrase(firstChar, 'ASL', {
                 ttsMode: 'phonon',
                 personaId: 'elena'
               });
@@ -87,7 +87,7 @@ export const AslTranscriberSuite: React.FC<AslTranscriberSuiteProps> = ({
         }
         const ch = normalizedChars[nextIdx];
         if (speakOnStep && ch && ch !== ' ') {
-          phononSpeechEngine.speakPhrase(ch, 'EN', {
+          phononSpeechEngine.speakPhrase(ch, 'ASL', {
             ttsMode: 'phonon',
             personaId: 'elena'
           });
@@ -114,7 +114,7 @@ export const AslTranscriberSuite: React.FC<AslTranscriberSuiteProps> = ({
     setIsPlaying(true);
     const firstChar = targetStr[0];
     if (speakOnStep && firstChar && firstChar !== ' ') {
-      phononSpeechEngine.speakPhrase(firstChar, 'EN', {
+      phononSpeechEngine.speakPhrase(firstChar, 'ASL', {
         ttsMode: 'phonon',
         personaId: 'elena'
       });
@@ -134,7 +134,7 @@ export const AslTranscriberSuite: React.FC<AslTranscriberSuiteProps> = ({
     setActiveSignIndex(next);
     const ch = normalizedChars[next];
     if (speakOnStep && ch && ch !== ' ') {
-      phononSpeechEngine.speakPhrase(ch, 'EN', {
+      phononSpeechEngine.speakPhrase(ch, 'ASL', {
         ttsMode: 'phonon',
         personaId: 'elena'
       });
@@ -395,7 +395,7 @@ export const AslTranscriberSuite: React.FC<AslTranscriberSuiteProps> = ({
                 onClick={() =>
                   phononSpeechEngine.speakPhrase(
                     spotlightSign.char === ' ' ? 'space' : spotlightSign.char,
-                    'EN',
+                    'ASL',
                     { ttsMode: 'phonon', personaId: 'elena' }
                   )
                 }
@@ -448,7 +448,7 @@ export const AslTranscriberSuite: React.FC<AslTranscriberSuiteProps> = ({
                         setIsPlaying(false);
                         setActiveSignIndex(idx);
                         if (char !== ' ') {
-                          phononSpeechEngine.speakPhrase(char, 'EN', {
+                          phononSpeechEngine.speakPhrase(char, 'ASL', {
                             ttsMode: 'phonon',
                             personaId: 'elena'
                           });
@@ -585,7 +585,7 @@ export const AslTranscriberSuite: React.FC<AslTranscriberSuiteProps> = ({
                     type="button"
                     onClick={() => {
                       setInspectedLetter(item.char);
-                      phononSpeechEngine.speakPhrase(item.char, 'EN', {
+                      phononSpeechEngine.speakPhrase(item.char, 'ASL', {
                         ttsMode: 'phonon',
                         personaId: 'elena'
                       });
@@ -710,7 +710,7 @@ export const AslTranscriberSuite: React.FC<AslTranscriberSuiteProps> = ({
                       } else {
                         onShowToast(`✓ "${activeQuiz.word}" already solved! Try Next Word →`);
                       }
-                      phononSpeechEngine.speakPhrase(activeQuiz.word, 'EN', {
+                      phononSpeechEngine.speakPhrase(activeQuiz.word, 'ASL', {
                         ttsMode: 'phonon',
                         personaId: 'elena'
                       });

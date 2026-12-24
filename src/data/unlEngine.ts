@@ -1,3 +1,5 @@
+import { BLOCKED_NOVELTY_VOICE_TOKENS } from './languageModelSupportMap';
+
 export interface LanguageMeta {
   code: string;
   locale: string;
@@ -987,11 +989,20 @@ const VOWEL_FORMANTS: Record<'a' | 'e' | 'i' | 'o' | 'u', [number, number]> = {
   u: [300, 870]
 };
 
+type LegacyNaturalSpeechDelegate = (
+  text: string,
+  langCode: string,
+  options?: {
+    speed?: 0.25 | 0.5 | 0.75 | 1.0;
+    onStart?: (providerLabel: string) => void;
+    onEnd?: () => void;
+  }
+) => Promise<unknown> | void;
+
 class UnlSpeechEngine {
-  private audioCtx: AudioContext | null = null;
   private voices: SpeechSynthesisVoice[] = [];
-  private voicesLoaded = false;
   private listeners: Array<() => void> = [];
+  private naturalSpeechDelegate: LegacyNaturalSpeechDelegate | null = null;
 
   constructor() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -1002,13 +1013,16 @@ class UnlSpeechEngine {
     }
   }
 
+  public registerNaturalSpeechDelegate(delegate: LegacyNaturalSpeechDelegate): void {
+    this.naturalSpeechDelegate = delegate;
+  }
+
   public loadVoices(): SpeechSynthesisVoice[] {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
     try {
       const list = window.speechSynthesis.getVoices();
       if (list && list.length > 0) {
         this.voices = list;
-        this.voicesLoaded = true;
         this.listeners.forEach((cb) => cb());
       }
     } catch (_) {}
@@ -1026,149 +1040,55 @@ class UnlSpeechEngine {
     if (!this.voices.length) this.loadVoices();
     const meta = LANGUAGES[langCode] || LANGUAGES.EN;
     const candidates = [meta.locale, ...meta.altLocales];
+    const cleanVoices = this.voices.filter((v) => {
+      const lowerName = (v.name || '').toLowerCase();
+      return !BLOCKED_NOVELTY_VOICE_TOKENS.some((tok) => lowerName.includes(tok));
+    });
 
     for (const loc of candidates) {
-      const exact = this.voices.find((v) => v.lang.toLowerCase() === loc.toLowerCase());
+      const exact = cleanVoices.find((v) => v.lang.toLowerCase() === loc.toLowerCase());
       if (exact) return exact;
     }
     for (const loc of candidates) {
-      const prefix = this.voices.find((v) => v.lang.toLowerCase().startsWith(loc.toLowerCase()));
+      const prefix = cleanVoices.find((v) => v.lang.toLowerCase().startsWith(loc.toLowerCase()));
       if (prefix) return prefix;
     }
-    return this.voices[0] || null;
+    return null;
   }
 
   public getVoiceStatusLabel(langCode: string): string {
     const voice = this.findBestVoice(langCode);
     const meta = LANGUAGES[langCode] || LANGUAGES.EN;
     if (voice) {
-      return `Native Voice: ${voice.name} (${voice.lang}) + Formant Synth`;
+      return `Neural Studio + ${voice.name} (${voice.lang})`;
     }
-    return `eSpeak-NG Formant Synth (${meta.locale} • ${meta.baseHz}Hz)`;
+    return `Neural Studio (${meta.locale})`;
   }
 
-  private ensureAudioContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!this.audioCtx) {
-      this.audioCtx = new AudioCtx();
-    }
-    if (this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume().catch(() => {});
-    }
-    return this.audioCtx;
-  }
-
-  // Play a single phonetic syllable with vowel formants F1/F2 + pitch contour
-  public playSingleSyllable(syllable: PhoneticSyllable, slowMode = false): void {
-    const ctx = this.ensureAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const duration = (syllable.stressed ? 0.28 : 0.19) * (slowMode ? 1.4 : 1.0);
-    const [f1Hz, f2Hz] = VOWEL_FORMANTS[syllable.vowelType] || VOWEL_FORMANTS.a;
-
-    // Glottal source oscillator
-    const glottal = ctx.createOscillator();
-    glottal.type = 'sawtooth';
-    glottal.frequency.setValueAtTime(syllable.hz, now);
-    glottal.frequency.exponentialRampToValueAtTime(
-      syllable.stressed ? syllable.hz * 1.14 : syllable.hz * 0.94,
-      now + duration * 0.85
-    );
-
-    // Formant 1 bandpass filter
-    const f1 = ctx.createBiquadFilter();
-    f1.type = 'bandpass';
-    f1.frequency.setValueAtTime(f1Hz, now);
-    f1.Q.setValueAtTime(5.5, now);
-
-    // Formant 2 bandpass filter
-    const f2 = ctx.createBiquadFilter();
-    f2.type = 'bandpass';
-    f2.frequency.setValueAtTime(f2Hz, now);
-    f2.Q.setValueAtTime(7.0, now);
-
-    // Envelope gain
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.001, now);
-    env.gain.linearRampToValueAtTime(syllable.stressed ? 0.16 : 0.1, now + 0.025);
-    env.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    glottal.connect(f1);
-    glottal.connect(f2);
-    f1.connect(env);
-    f2.connect(env);
-    env.connect(ctx.destination);
-
-    glottal.start(now);
-    glottal.stop(now + duration + 0.02);
-
-    // Also trigger native speech for the syllable if available
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(syllable.syllable.toLowerCase());
-        u.rate = slowMode ? 0.65 : 0.95;
-        u.pitch = syllable.stressed ? 1.18 : 0.95;
-        window.speechSynthesis.speak(u);
-      } catch (_) {}
-    }
-  }
-
-  // Play multi-syllable formant contour across the entire phrase
-  public playFormantSequence(syllables: PhoneticSyllable[], slowMode = false): number {
-    const ctx = this.ensureAudioContext();
-    if (!ctx || syllables.length === 0) return 0;
-
-    let offset = 0;
-    const stepMultiplier = slowMode ? 1.38 : 1.0;
-
-    syllables.slice(0, 12).forEach((syl) => {
-      const startAt = ctx.currentTime + offset;
-      const dur = (syl.stressed ? 0.22 : 0.15) * stepMultiplier;
-      const [f1Hz, f2Hz] = VOWEL_FORMANTS[syl.vowelType] || VOWEL_FORMANTS.a;
-
-      const osc = ctx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(syl.hz, startAt);
-      osc.frequency.exponentialRampToValueAtTime(
-        syl.stressed ? syl.hz * 1.15 : syl.hz * 0.95,
-        startAt + dur * 0.85
-      );
-
-      const f1 = ctx.createBiquadFilter();
-      f1.type = 'bandpass';
-      f1.frequency.setValueAtTime(f1Hz, startAt);
-      f1.Q.setValueAtTime(5.0, startAt);
-
-      const f2 = ctx.createBiquadFilter();
-      f2.type = 'bandpass';
-      f2.frequency.setValueAtTime(f2Hz, startAt);
-      f2.Q.setValueAtTime(6.5, startAt);
-
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.001, startAt);
-      gain.gain.linearRampToValueAtTime(syl.stressed ? 0.13 : 0.085, startAt + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, startAt + dur);
-
-      osc.connect(f1);
-      osc.connect(f2);
-      f1.connect(gain);
-      f2.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(startAt);
-      osc.stop(startAt + dur + 0.015);
-
-      offset += dur + 0.045 * stepMultiplier;
+  // Legacy single-syllable hook routed to Natural Neural Voice pipeline (zero sawtooth oscillators or robotic voices)
+  public playSingleSyllable(
+    syllable: PhoneticSyllable,
+    slowMode = false,
+    langCode = 'EN'
+  ): void {
+    const spoken = (syllable?.syllable || '').trim();
+    if (!spoken || !this.naturalSpeechDelegate) return;
+    void this.naturalSpeechDelegate(spoken, langCode, {
+      speed: slowMode ? 0.5 : 1.0
     });
-
-    return Math.round(offset * 1000);
   }
 
-  // Main Dual-Layer Speak Method (v0.03 Fix)
+  // Legacy duration estimator (no sawtooth oscillator playback)
+  public playFormantSequence(syllables: PhoneticSyllable[], slowMode = false): number {
+    if (syllables.length === 0) return 0;
+    const stepMultiplier = slowMode ? 1.38 : 1.0;
+    const totalSec = syllables
+      .slice(0, 12)
+      .reduce((acc, syl) => acc + ((syl.stressed ? 0.22 : 0.15) + 0.045) * stepMultiplier, 0);
+    return Math.round(totalSec * 1000);
+  }
+
+  // Legacy speakPhrase routed through voiceAndAgentProviderService.speakNatural (static neural packs first)
   public speakPhrase(
     text: string,
     langCode: string,
@@ -1179,75 +1099,27 @@ class UnlSpeechEngine {
       onEnd?: () => void;
     } = {}
   ): void {
-    const langMeta = LANGUAGES[langCode] || LANGUAGES.EN;
     const cleanText = (text || '')
-      .replace(/\[|\]/g, ' ')
       .replace(/\(brow-raise\)|\(brow-furrow\)|\(warm-nod\)/gi, '')
       .trim();
 
-    if (!cleanText) return;
+    if (!cleanText || !this.naturalSpeechDelegate) {
+      options.onEnd?.();
+      return;
+    }
 
-    const phonetics = generatePhoneticGuide(text, langCode);
+    const phonetics = generatePhoneticGuide(cleanText, langCode);
     const slow = Boolean(options.slowMode);
-    const mode = options.ttsMode || 'hybrid';
 
-    // Always unlock & play Formant Syllable Synth in 'espeak' or 'hybrid' mode so audio is 100% guaranteed
-    let durationMs = 600;
-    if (mode === 'espeak' || mode === 'hybrid') {
-      durationMs = this.playFormantSequence(phonetics.syllables, slow);
-    } else {
-      // Even in webspeech mode, play a warm onset formant chime so user gets immediate tactile audio confirmation
-      this.playFormantSequence(phonetics.syllables.slice(0, 2), slow);
-    }
-
-    const matchedVoice = this.findBestVoice(langCode);
-    const voiceLabel = matchedVoice ? `${matchedVoice.name} (${matchedVoice.lang})` : `${langMeta.locale} Formant Synth`;
-
-    if (options.onStart) {
-      options.onStart(
-        `🔊 Playing (${slow ? '0.72x Slow Practice' : '1.0x Normal'}) via ${voiceLabel} • ${phonetics.phoneticString}`
-      );
-    }
-
-    // Layer 1: Native Browser SpeechSynthesis with async queue & resume fix
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && mode !== 'espeak') {
-      try {
-        window.speechSynthesis.cancel();
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-
-        // Small timeout after cancel() resolves Chromium/Safari dropped utterance bug
-        setTimeout(() => {
-          try {
-            const utter = new SpeechSynthesisUtterance(cleanText);
-            utter.lang = matchedVoice ? matchedVoice.lang : langMeta.locale;
-            if (matchedVoice) {
-              utter.voice = matchedVoice;
-            }
-            utter.pitch = langMeta.pitch || 1.0;
-            utter.rate = slow ? 0.72 : langMeta.rate || 1.0;
-            utter.volume = 1.0;
-
-            utter.onend = () => {
-              if (options.onEnd) options.onEnd();
-            };
-            utter.onerror = () => {
-              if (options.onEnd) options.onEnd();
-            };
-
-            window.speechSynthesis.speak(utter);
-          } catch (_) {
-            if (options.onEnd) setTimeout(options.onEnd, durationMs);
-          }
-        }, 45);
-        return;
-      } catch (_) {}
-    }
-
-    if (options.onEnd) {
-      setTimeout(options.onEnd, Math.max(500, durationMs));
-    }
+    void this.naturalSpeechDelegate(cleanText, langCode, {
+      speed: slow ? 0.75 : 1.0,
+      onStart: (providerLabel) => {
+        options.onStart?.(
+          `🔊 Playing (${slow ? '0.75x Slow Practice' : '1.0x Normal'}) via ${providerLabel} • ${phonetics.phoneticString}`
+        );
+      },
+      onEnd: options.onEnd
+    });
   }
 }
 

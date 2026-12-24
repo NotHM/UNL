@@ -638,7 +638,7 @@ export const ALL_VERIFIED_HUMAN_OS_VOICE_TOKENS: string[] = [
 ];
 
 /**
- * Hard-blocked macOS novelty / robotic / legacy concatenative voices.
+ * Hard-blocked macOS/browser novelty, robotic, compact, and legacy concatenative voices.
  */
 export const BLOCKED_NOVELTY_VOICE_TOKENS: string[] = [
   'albert',
@@ -649,8 +649,10 @@ export const BLOCKED_NOVELTY_VOICE_TOKENS: string[] = [
   'bubbles',
   'cello',
   'cellos',
+  'compact',
   'deranged',
   'eddy',
+  'eloquence',
   'flo',
   'fred',
   'good news',
@@ -664,6 +666,7 @@ export const BLOCKED_NOVELTY_VOICE_TOKENS: string[] = [
   'pipe organ',
   'ralph',
   'reed',
+  'robotic',
   'rocko',
   'sandy',
   'shelley',

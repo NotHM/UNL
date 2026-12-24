@@ -47,6 +47,7 @@ import {
 } from '../src/data/culturalMusicCatalogData';
 import { executeKokoroAutomatedPreCacheSuite } from './kokoroPreCache.test';
 import {
+  BLOCKED_NOVELTY_VOICE_TOKENS,
   LANGUAGE_MODEL_SUPPORT_MAP,
   sanitizeTextForSpokenTts
 } from '../src/data/languageModelSupportMap';
@@ -92,6 +93,17 @@ import {
   PLAYBACK_SPEED_MENU,
   voiceAndAgentProviderService
 } from '../src/services/voiceAndAgentProviderService';
+import {
+  buildManifestLookupIndex,
+  encodeAudioBytesToDataUri,
+  isValidMpegFrameSync,
+  lookupManifestEntry,
+  resolveClipFromLoadedPack,
+  staticAudioPackService,
+  StaticAudioPackManifest,
+  stripPunctuationTtsKey,
+  validateManifestStructure
+} from '../src/services/staticAudioPackService';
 
 interface TestResult {
   name: string;
@@ -1481,6 +1493,285 @@ async function runAllAutomatedUserTests(): Promise<void> {
           ? `and ${wavCount}/17 real 24kHz RIFF/WAVE speech clips across all 17 languages`
           : `(macOS local WAV synthesis skipped on ${process.platform})`;
       return `Verified Lesson 1 (ul1-1, ul-1-1 frames 0-2, a1-1) translations (0 English leakage) ${wavSummary}.`;
+    }
+  );
+
+  await runTest(
+    'Test 26: Static Neural Audio Pack Loader & 17-Language Pack Integrity',
+    async () => {
+      // 1. Verify stripPunctuationTtsKey normalization across punctuation & scripts
+      assert.equal(stripPunctuationTtsKey('¡Hola!'), 'hola');
+      assert.equal(stripPunctuationTtsKey('Hola.'), 'hola');
+      assert.equal(stripPunctuationTtsKey('hola'), 'hola');
+      assert.equal(
+        stripPunctuationTtsKey('  ¡HOLA!  ¿Dónde está el agua? '),
+        'hola dónde está el agua'
+      );
+      assert.equal(
+        stripPunctuationTtsKey('Dónde está el agua'),
+        'dónde está el agua'
+      );
+      assert.equal(stripPunctuationTtsKey('नमस्ते।'), 'नमस्ते');
+      assert.equal(stripPunctuationTtsKey('مرحباً؟'), 'مرحباً');
+      assert.equal(stripPunctuationTtsKey('Сміливий!'), 'сміливий');
+      assert.equal(stripPunctuationTtsKey('שלום!'), 'שלום');
+      assert.equal(
+        stripPunctuationTtsKey('こんにちは、お元気ですか？'),
+        'こんにちは お元気ですか'
+      );
+
+      // 2. Verify MPEG frame sync check & chunked data URI encoder
+      const makeSyntheticMp3Frame = (fillByte: number, byteLen = 64): Uint8Array => {
+        const buf = new Uint8Array(byteLen);
+        buf[0] = 0xff;
+        buf[1] = 0xf3; // MPEG-2 Layer 3 sync (24kHz raw frame)
+        buf[2] = 0x44;
+        buf[3] = 0xc4;
+        buf.fill(fillByte, 4);
+        return buf;
+      };
+      const frameHola = makeSyntheticMp3Frame(0x11, 64);
+      const frameAgua = makeSyntheticMp3Frame(0x22, 64);
+      const framePor = makeSyntheticMp3Frame(0x33, 64);
+      const frameFavor = makeSyntheticMp3Frame(0x44, 64);
+      const frameGreeting = makeSyntheticMp3Frame(0x55, 96);
+
+      assert.equal(isValidMpegFrameSync(frameHola), true);
+      assert.equal(isValidMpegFrameSync(new Uint8Array([0x49, 0x44, 0x33, 0x04])), false);
+      assert.equal(isValidMpegFrameSync(new Uint8Array([0x52, 0x49, 0x46, 0x46])), false);
+
+      const encodedUri = encodeAudioBytesToDataUri(frameGreeting, 'audio/mpeg');
+      assert.ok(encodedUri.startsWith('data:audio/mpeg;base64,'));
+      const decodedRoundTrip = Buffer.from(
+        encodedUri.slice('data:audio/mpeg;base64,'.length),
+        'base64'
+      );
+      assert.equal(decodedRoundTrip.byteLength, frameGreeting.byteLength);
+      assert.equal(decodedRoundTrip[0], 0xff);
+      assert.equal(decodedRoundTrip[1], 0xf3);
+
+      // 3. Verify manifest indexing, exact + stripped punctuation lookup, and >=80% word-sequence stitching
+      const corePack = new Uint8Array(frameGreeting.byteLength);
+      corePack.set(frameGreeting, 0);
+
+      const chunksPack = new Uint8Array(64 * 4);
+      chunksPack.set(frameHola, 0);
+      chunksPack.set(frameAgua, 64);
+      chunksPack.set(framePor, 128);
+      chunksPack.set(frameFavor, 192);
+
+      const mockManifest: StaticAudioPackManifest = {
+        version: 1,
+        lang: 'ES',
+        voice: 'es-ES-ElviraNeural',
+        engine: 'edge-tts',
+        mimeType: 'audio/mpeg',
+        generatedAt: '2026-12-24T00:00:00.000Z',
+        packs: {
+          core: { file: 'core.mp3pack', bytes: corePack.byteLength, clips: 1 },
+          chunks: { file: 'chunks.mp3pack', bytes: chunksPack.byteLength, clips: 4 }
+        },
+        entries: {
+          '¡hola! ¿cómo estás?': ['core', 0, frameGreeting.byteLength, 1450],
+          hola: ['chunks', 0, 64, 320],
+          agua: ['chunks', 64, 64, 340],
+          por: ['chunks', 128, 64, 210],
+          favor: ['chunks', 192, 64, 380]
+        }
+      };
+
+      assert.equal(validateManifestStructure(mockManifest), true);
+      const mockIndex = buildManifestLookupIndex(mockManifest);
+
+      assert.ok(lookupManifestEntry(mockIndex, '¡Hola! ¿Cómo estás?', 'ES'));
+      assert.ok(lookupManifestEntry(mockIndex, 'Hola, cómo estás', 'ES'));
+
+      const readMockSlice = async ([packId, offset, length]: [string, number, number, number]) => {
+        const src = packId === 'core' ? corePack : packId === 'chunks' ? chunksPack : null;
+        if (!src || offset + length > src.byteLength) return null;
+        return src.slice(offset, offset + length);
+      };
+
+      const directClip = await resolveClipFromLoadedPack(
+        mockIndex,
+        'Hola cómo estás',
+        'ES',
+        readMockSlice
+      );
+      assert.ok(directClip, 'Stripped punctuation direct clip must resolve');
+      assert.equal(directClip.stitched, false);
+      assert.equal(directClip.voice, 'es-ES-ElviraNeural');
+
+      const stitchedClip = await resolveClipFromLoadedPack(
+        mockIndex,
+        'Hola agua por favor',
+        'ES',
+        readMockSlice
+      );
+      assert.ok(stitchedClip, 'Novel 4-word phrase with 100% word coverage must stitch');
+      assert.equal(stitchedClip.stitched, true);
+      assert.equal(stitchedClip.durationMs, 320 + 340 + 210 + 380);
+      const stitchedRaw = Buffer.from(
+        stitchedClip.dataUri.slice('data:audio/mpeg;base64,'.length),
+        'base64'
+      );
+      assert.equal(stitchedRaw.byteLength, 64 * 4);
+      assert.equal(isValidMpegFrameSync(stitchedRaw), true);
+
+      const lowCoverageClip = await resolveClipFromLoadedPack(
+        mockIndex,
+        'hola desconocido palabraextra',
+        'ES',
+        readMockSlice
+      );
+      assert.equal(
+        lowCoverageClip,
+        null,
+        'Phrase with <80% word coverage must return null instead of stitching'
+      );
+
+      // Node safety check: browser-facing resolveStaticAudioClip returns null cleanly without throwing
+      const nodeSafe = await staticAudioPackService.resolveStaticAudioClip('Hola', 'ES', 'ES');
+      assert.equal(nodeSafe, null, 'resolveStaticAudioClip must return null cleanly in Node tests');
+
+      // Settings UI integration & anti-robotic guard checks
+      assert.ok(
+        BLOCKED_NOVELTY_VOICE_TOKENS.includes('compact'),
+        'BLOCKED_NOVELTY_VOICE_TOKENS must block robotic "compact" OS voices'
+      );
+      assert.equal(
+        isNoveltyVoiceName('Samantha (Compact)'),
+        true,
+        'isNoveltyVoiceName must reject compact OS voices'
+      );
+      const unlEngineSrc = fs.readFileSync(
+        path.resolve(process.cwd(), 'src/data/unlEngine.ts'),
+        'utf8'
+      );
+      assert.equal(
+        unlEngineSrc.includes('window.speechSynthesis.speak') ||
+          unlEngineSrc.includes('createOscillator'),
+        false,
+        'src/data/unlEngine.ts must not invoke direct window.speechSynthesis.speak() or createOscillator()'
+      );
+
+      const modalSrc = fs.readFileSync(
+        path.resolve(process.cwd(), 'src/components/ModelSettingsModal.tsx'),
+        'utf8'
+      );
+      assert.ok(
+        modalSrc.includes('static-audio-pack-card') &&
+          modalSrc.includes('test-human-voice-btn') &&
+          modalSrc.includes('download-offline-audio-pack-btn') &&
+          modalSrc.includes('advanced-settings-drawer') &&
+          modalSrc.includes('preloadLanguagePack') &&
+          modalSrc.includes('getStaticPackStatus'),
+        'ModelSettingsModal.tsx must render simplified Voice & Speed card + collapsed Advanced drawer'
+      );
+
+      // 4. Filesystem Pack Integrity Check for any generated language packs under public/audio/
+      const all17Langs = Object.keys(LANGUAGES);
+      assert.equal(all17Langs.length, 17, 'Must expect all 17 UNL languages');
+      const audioRoot = path.resolve(process.cwd(), 'public', 'audio');
+      const verifiedLangs: string[] = [];
+      let totalVerifiedEntries = 0;
+      let totalSampledSyncChecks = 0;
+
+      if (fs.existsSync(audioRoot)) {
+        for (const lang of all17Langs) {
+          const langDir = path.join(audioRoot, lang);
+          const manifestPath = path.join(langDir, 'manifest.json');
+          if (!fs.existsSync(manifestPath)) continue;
+
+          const parsed: unknown = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          assert.equal(
+            validateManifestStructure(parsed),
+            true,
+            `[${lang}] manifest.json failed schema validation`
+          );
+          const manifest = parsed as StaticAudioPackManifest;
+          assert.equal(manifest.lang.toUpperCase(), lang, `[${lang}] manifest.lang mismatch`);
+          assert.equal(manifest.mimeType, 'audio/mpeg', `[${lang}] mimeType must be audio/mpeg`);
+
+          const packPaths = new Map<string, { fullPath: string; bytes: number }>();
+          for (const [packId, info] of Object.entries(manifest.packs)) {
+            const pPath = path.join(langDir, info.file);
+            assert.ok(fs.existsSync(pPath), `[${lang}] Missing pack file: ${info.file}`);
+            const stat = fs.statSync(pPath);
+            assert.equal(
+              stat.size,
+              info.bytes,
+              `[${lang}] Pack ${info.file} byte size mismatch (disk=${stat.size}, manifest=${info.bytes})`
+            );
+            packPaths.set(packId, { fullPath: pPath, bytes: info.bytes });
+          }
+
+          const entries = Object.entries(manifest.entries);
+          assert.ok(entries.length > 0, `[${lang}] manifest.entries must not be empty`);
+
+          for (const [key, tuple] of entries) {
+            assert.ok(
+              Array.isArray(tuple) && tuple.length >= 4,
+              `[${lang}] Invalid entry tuple for "${key}"`
+            );
+            const [packId, offset, length, durationMs] = tuple;
+            const packMeta = packPaths.get(packId);
+            assert.ok(packMeta, `[${lang}] Entry "${key}" references unknown packId "${packId}"`);
+            assert.ok(
+              offset >= 0 && length > 0 && offset + length <= packMeta.bytes,
+              `[${lang}] Entry "${key}" out of bounds: offset=${offset}, len=${length}, packBytes=${packMeta.bytes}`
+            );
+            assert.ok(durationMs > 0, `[${lang}] Entry "${key}" durationMs must be > 0`);
+          }
+          totalVerifiedEntries += entries.length;
+
+          // Sample up to 24 evenly distributed entries (always including first & last) and verify MPEG sync header
+          const maxSamples = Math.min(24, entries.length);
+          const sampleIndices = new Set<number>([0, entries.length - 1]);
+          if (entries.length > 2) {
+            const stride = Math.max(1, Math.floor((entries.length - 1) / (maxSamples - 1)));
+            for (let idx = 0; idx < entries.length && sampleIndices.size < maxSamples; idx += stride) {
+              sampleIndices.add(idx);
+            }
+          }
+
+          const fdCache = new Map<string, number>();
+          try {
+            const headerBuf = Buffer.alloc(4);
+            for (const idx of sampleIndices) {
+              const [key, [packId, offset, length]] = entries[idx];
+              const packMeta = packPaths.get(packId)!;
+              let fd = fdCache.get(packId);
+              if (fd === undefined) {
+                fd = fs.openSync(packMeta.fullPath, 'r');
+                fdCache.set(packId, fd);
+              }
+              const bytesRead = fs.readSync(fd, headerBuf, 0, Math.min(4, length), offset);
+              assert.ok(bytesRead >= 2, `[${lang}] Failed reading MPEG header for "${key}"`);
+              assert.equal(
+                isValidMpegFrameSync(headerBuf),
+                true,
+                `[${lang}] Entry "${key}" at ${packId}+${offset} missing MPEG frame sync (got 0x${headerBuf[0].toString(16)} 0x${headerBuf[1].toString(16)})`
+              );
+              totalSampledSyncChecks += 1;
+            }
+          } finally {
+            for (const fd of fdCache.values()) {
+              fs.closeSync(fd);
+            }
+          }
+
+          verifiedLangs.push(lang);
+        }
+      }
+
+      if (verifiedLangs.length === all17Langs.length) {
+        return `Verified static loader, punctuation stripping, word stitching, and all 17/17 generated neural audio packs (${totalVerifiedEntries} entries, ${totalSampledSyncChecks} MPEG frame sync checks passed).`;
+      }
+      if (verifiedLangs.length > 0) {
+        return `Verified static loader, punctuation stripping, word stitching, and ${verifiedLangs.length}/17 present packs [${verifiedLangs.join(', ')}] (${totalVerifiedEntries} entries, ${totalSampledSyncChecks} MPEG sync checks passed).`;
+      }
+      return `Verified static loader, punctuation normalization, chunked Base64 encoding, MPEG sync validator, and >=80% word stitching (0/17 packs generated in public/audio/ yet).`;
     }
   );
 

@@ -1,0 +1,85 @@
+{
+  "lang": "AR",
+  "voice": "ar-SA-ZariyahNeural",
+  "requestedEngine": "hybrid",
+  "manifestEngine": "edge-tts",
+  "generatedAt": "2026-12-24T14:30:43.696477Z",
+  "elapsedSec": 4.83,
+  "limitApplied": null,
+  "totalClips": 1466,
+  "coreClips": 294,
+  "chunkClips": 1172,
+  "enginesUsed": {
+    "edge-tts": 1466
+  },
+  "cacheHits": 1463,
+  "synthesizedNew": 3,
+  "retriesTotal": 3,
+  "fallbacksUsed": 4,
+  "fallbackItems": [
+    {
+      "key": "ّ",
+      "engine": "edge-tts",
+      "voice": "ar-SA-ZariyahNeural",
+      "reason": "non-standalone symbol/character fallback text"
+    },
+    {
+      "key": "aṣ-ṣabr",
+      "engine": "edge-tts",
+      "voice": "ar-SA-ZariyahNeural",
+      "reason": "diacritic-folded Latin fallback"
+    },
+    {
+      "key": "miftāḥ",
+      "engine": "edge-tts",
+      "voice": "ar-SA-ZariyahNeural",
+      "reason": "diacritic-folded Latin fallback"
+    },
+    {
+      "key": "shāʾ",
+      "engine": "edge-tts",
+      "voice": "ar-SA-ZariyahNeural",
+      "reason": "diacritic-folded Latin fallback"
+    }
+  ],
+  "packs": {
+    "core": {
+      "file": "core.mp3pack",
+      "bytes": 4077024,
+      "clips": 294
+    },
+    "chunks": {
+      "file": "chunks.mp3pack",
+      "bytes": 2675520,
+      "clips": 1172
+    }
+  },
+  "totalPackBytes": 6752544,
+  "totalPackMB": 6.44,
+  "durationStats": {
+    "minMs": 240,
+    "maxMs": 11560,
+    "avgMs": 1299.7,
+    "totalMs": 1905400
+  },
+  "verification": {
+    "passed": true,
+    "entriesChecked": 1466,
+    "mpegSyncVerified": 1466,
+    "sliceDecodeSampled": 24,
+    "sliceDecodePassed": 24,
+    "stitchDecodePassed": true,
+    "errors": []
+  },
+  "contentAudit": {
+    "englishLeakageCount": 0,
+    "englishLeakageSamples": [],
+    "emptyStringsSkipped": 0,
+    "controlCharIssues": 0,
+    "controlCharSamples": [],
+    "punctuationOnlyChunksSkipped": 2,
+    "nonStandaloneSymbolsCount": 1,
+    "aslBrlKoreanFallbackFiltered": 0,
+    "passed": true
+  }
+}

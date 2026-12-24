@@ -63,7 +63,7 @@ export const AccessibilityView: React.FC<AccessibilityViewProps> = ({
           <button
             type="button"
             onClick={() =>
-              phononSpeechEngine.speakPhrase(brailleInput, 'EN', {
+              phononSpeechEngine.speakPhrase(brailleInput, 'BRL', {
                 ttsMode: 'phonon',
                 personaId: 'elena'
               })

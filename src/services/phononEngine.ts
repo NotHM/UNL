@@ -314,17 +314,19 @@ class PhononSpeechSynthesizer {
     const persona = STUDIO_VOICE_PERSONA_MAP[personaId] || STUDIO_VOICE_PERSONA_MAP.elena;
     const targetLocales = [meta.locale, ...meta.altLocales].map((l) => l.toLowerCase());
 
-    // Filter out novelty voices first
+    // Strictly exclude robotic/novelty/compact voices; never fall back to banned voices or wrong locales
     const cleanVoices = this.voices.filter((v) => !isNoveltyVoiceName(v.name));
-    const pool = cleanVoices.length > 0 ? cleanVoices : this.voices;
+    if (cleanVoices.length === 0) {
+      return null;
+    }
 
-    const matchingVoices = pool.filter((v) => {
+    const matchingVoices = cleanVoices.filter((v) => {
       const vLang = v.lang.toLowerCase();
       return targetLocales.some((loc) => vLang === loc || vLang.startsWith(loc));
     });
 
     if (matchingVoices.length === 0) {
-      return pool[0] || null;
+      return null;
     }
 
     const scoreVoice = (v: SpeechSynthesisVoice): number => {
@@ -528,8 +530,9 @@ class PhononSpeechSynthesizer {
     const personaId = options.personaId || 'elena';
     const persona = STUDIO_VOICE_PERSONA_MAP[personaId] || STUDIO_VOICE_PERSONA_MAP.elena;
 
+    const isAsl = (langCode || '').toUpperCase() === 'ASL';
     const cleanText = (text || '')
-      .replace(/\[|\]/g, ' ')
+      .replace(isAsl ? /\u200B/g : /\[|\]/g, ' ')
       .replace(/\(brow-raise\)|\(brow-furrow\)|\(warm-nod\)|\(urgent-brow\)/gi, '')
       .replace(/\s+/g, ' ')
       .trim();

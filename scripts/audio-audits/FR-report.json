@@ -1,0 +1,60 @@
+{
+  "lang": "FR",
+  "voice": "fr-FR-YvetteNeural",
+  "requestedEngine": "hybrid",
+  "manifestEngine": "edge-tts",
+  "generatedAt": "2026-12-24T14:15:44.322216Z",
+  "elapsedSec": 509.04,
+  "limitApplied": null,
+  "totalClips": 1279,
+  "coreClips": 288,
+  "chunkClips": 991,
+  "enginesUsed": {
+    "edge-tts": 1279
+  },
+  "cacheHits": 0,
+  "synthesizedNew": 1279,
+  "retriesTotal": 0,
+  "fallbacksUsed": 0,
+  "fallbackItems": [],
+  "packs": {
+    "core": {
+      "file": "core.mp3pack",
+      "bytes": 3150720,
+      "clips": 288
+    },
+    "chunks": {
+      "file": "chunks.mp3pack",
+      "bytes": 1804680,
+      "clips": 991
+    }
+  },
+  "totalPackBytes": 4955400,
+  "totalPackMB": 4.726,
+  "durationStats": {
+    "minMs": 160,
+    "maxMs": 8180,
+    "avgMs": 1082.1,
+    "totalMs": 1384020
+  },
+  "verification": {
+    "passed": true,
+    "entriesChecked": 1279,
+    "mpegSyncVerified": 1279,
+    "sliceDecodeSampled": 24,
+    "sliceDecodePassed": 24,
+    "stitchDecodePassed": true,
+    "errors": []
+  },
+  "contentAudit": {
+    "englishLeakageCount": 0,
+    "englishLeakageSamples": [],
+    "emptyStringsSkipped": 0,
+    "controlCharIssues": 0,
+    "controlCharSamples": [],
+    "punctuationOnlyChunksSkipped": 55,
+    "nonStandaloneSymbolsCount": 0,
+    "aslBrlKoreanFallbackFiltered": 0,
+    "passed": true
+  }
+}
